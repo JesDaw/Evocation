@@ -19,6 +19,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     public enum Formation { Grouped, Spread, Staggered }
     public enum TrialOutcome { TeamA, TeamB, Draw, Timeout, Invalid }
     public enum SuiteMode { Manual, Generated }
+    public enum ExperimentObjective { Combat, ClaimGround, Stall }
     public enum GeneratedCategory { EqualCost, UnequalCost, NumericalAdvantage, MixedArmies, Mirror }
 
 
@@ -114,6 +115,16 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     public string replayMatchupId = "";
 
 
+    [Header("Experiment Objective")]
+    [Tooltip("Combat measures battle outcomes. ClaimGround adds living-frontline progress measurements. Stall treats Team A as the incoming player force and Team B as the AI defensive investment; Team B may be empty for a no-defender baseline.")]
+    public ExperimentObjective experimentObjective = ExperimentObjective.Combat;
+    [Tooltip("Simulated money earned per game second for Stall objective scoring. No Money component or wallet is used.")]
+    [Min(0f)] public float stallIncomePerSecond = 5f;
+    [Tooltip("World units of tolerance when the leading Team A attacker reaches Team B's spawn X goal.")]
+    [Min(0f)] public float stallGoalTolerance = 0.15f;
+    [Tooltip("Interval in simulated seconds between exported frontline time-series samples. Internal progress metrics are still updated every physics step.")]
+    [Min(0.05f)] public float frontlineSampleInterval = 0.25f;
+
     [Header("Trial Environment")]
     [Tooltip("Use this world-space X as the combat center. Team A is left on normal trials.")]
     public float centerX = 0f;
@@ -139,6 +150,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     public int totalTrials;
     public List<TrialResult> trialResults = new List<TrialResult>();
     public List<ScenarioSummary> summaries = new List<ScenarioSummary>();
+    public List<FrontlineSample> frontlineSamples = new List<FrontlineSample>();
 
     [Serializable]
     public class TrialResult
@@ -159,6 +171,53 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         public float aAdvanceMeters, bAdvanceMeters;
         public float firstHitSeconds;
         public string note;
+        public float simulationTimeScale;
+        public float fixedDeltaTime;
+        public float teamACost;
+        public float teamBCost;
+        public float goalDistanceMeters;
+        public float aGoalX;
+        public float bGoalX;
+        public float aMaxFrontlineAdvance;
+        public float bMaxFrontlineAdvance;
+        public float aAverageLivingAdvance;
+        public float bAverageLivingAdvance;
+        public float aFrontlineIntegralMetersSeconds;
+        public float bFrontlineIntegralMetersSeconds;
+        public float aTimeTo25PercentGoalSeconds;
+        public float aTimeTo50PercentGoalSeconds;
+        public float aTimeTo75PercentGoalSeconds;
+        public float aTimeToGoalSeconds;
+        public bool stallGoalReached;
+        public bool stallBaselineGoalReached;
+        public bool stallAttackersEliminated;
+        public float stallTimeToGoalSeconds;
+        public float stallTimeEquivalentSeconds;
+        public float stallBaselineTimeEquivalentSeconds;
+        public float stallIncomeGenerated;
+        public float stallDefenderCost;
+        public float stallNetValue;
+        public float stallIncrementalNetValue;
+        public string stallOutcome;
+    }
+
+    [Serializable]
+    public class FrontlineSample
+    {
+        public string suiteId;
+        public string scenarioId;
+        public int scenarioIndex;
+        public int repeat;
+        public int orientation;
+        public float elapsedSeconds;
+        public float timeScale;
+        public float fixedDeltaTime;
+        public float aFrontlineProgressMeters;
+        public float bFrontlineProgressMeters;
+        public int aAlive;
+        public int bAlive;
+        public float aRemainingHp;
+        public float bRemainingHp;
     }
 
     [Serializable]
@@ -169,6 +228,11 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         public int scenarioIndex, completed, invalid, aWins, bWins, draws, timeouts;
         public float prediction, averageDuration, averageAHealthFraction, averageBHealthFraction;
         public int predictedSideCorrect, decisiveTrials;
+        public float averageStallNetValue;
+        public float averageStallIncrementalNetValue;
+        public float averageStallTimeEquivalentSeconds;
+        public int stallGoalReachedCount;
+        public int stallAttackersEliminatedCount;
     }
 
     private class ObservedUnit
@@ -181,6 +245,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         public float totalDamageReceived;
         public bool teamA;
         public int forwardSign;
+        public float teamOriginX;
     }
 
     readonly List<ObservedUnit> _units = new List<ObservedUnit>();
@@ -189,6 +254,8 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     readonly List<bool> _previousEnabled = new List<bool>();
     Coroutine _runningCoroutine;
     float _previousTimeScale;
+    float _suiteTimeScale = 1f;
+    float _suiteFixedDeltaTime = 0.02f;
     bool _ownsTimeScale;
     string _suiteId;
     readonly List<Scenario> _suiteScenarios = new List<Scenario>();
@@ -418,6 +485,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         totalTrials = 0;
         trialResults.Clear();
         summaries.Clear();
+        frontlineSamples.Clear();
         _suiteId = DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture);
 
         string error = ValidateConfiguration();
@@ -444,9 +512,11 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             yield break;
         }
         foreach (Scenario s in _suiteScenarios)
-            totalTrials += Mathf.Max(1, s.repetitions) * (s.reverseOrientation ? 2 : 1);
+            totalTrials += Mathf.Max(1, s.repetitions) * (experimentObjective == ExperimentObjective.Stall ? 1 : (s.reverseOrientation ? 2 : 1));
 
         _previousTimeScale = Time.timeScale;
+        _suiteTimeScale = simulationTimeScale;
+        _suiteFixedDeltaTime = Time.fixedDeltaTime;
         _ownsTimeScale = true;
         SuspendBehaviours();
         Time.timeScale = simulationTimeScale;
@@ -456,10 +526,10 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         for (int si = 0; si < _suiteScenarios.Count; si++)
         {
             Scenario s = _suiteScenarios[si];
-            float prediction = Predict(s);
+            float prediction = experimentObjective == ExperimentObjective.Stall ? 0f : Predict(s);
             for (int rep = 0; rep < Mathf.Max(1, s.repetitions); rep++)
             {
-                int orientations = s.reverseOrientation ? 2 : 1;
+                int orientations = experimentObjective == ExperimentObjective.Stall ? 1 : (s.reverseOrientation ? 2 : 1);
                 for (int orientation = 0; orientation < orientations; orientation++)
                 {
                     status = s.scenarioId + " repeat " + (rep + 1) + "/" + s.repetitions + " orientation " + orientation;
@@ -492,8 +562,10 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             Scenario s = scenarios[i];
             if (s == null) return "Scenario " + i + " is null.";
             if (string.IsNullOrEmpty(s.scenarioId)) return "Scenario " + i + " has no ID.";
-            if (Count(s.teamA) == 0 || Count(s.teamB) == 0) return "Scenario " + i + " needs both armies.";
+            if (Count(s.teamA) == 0) return "Scenario " + i + " needs Team A units. Team A is the candidate/attacking force.";
+            if (experimentObjective != ExperimentObjective.Stall && Count(s.teamB) == 0) return "Scenario " + i + " needs Team B units for Combat/ClaimGround.";
             if (s.separation <= 0f || s.durationSeconds <= 0f || s.unitSpacing <= 0f) return "Scenario " + i + " has invalid distances or duration.";
+            if (experimentObjective == ExperimentObjective.Stall && stallGoalTolerance >= s.separation) return "Scenario " + i + " stall goal tolerance must be smaller than the spawn separation.";
         }
         if (requireEmptyBattlefield && HasUntrackedLivingUnits()) return "Pre-existing live Stats units found. Use an isolated test scene or clear the battlefield.";
         return null;
@@ -547,6 +619,12 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     {
         CleanupSpawned();
         yield return new WaitForFixedUpdate();
+        if (experimentObjective == ExperimentObjective.Stall)
+        {
+            yield return StartCoroutine(RunStallTrial(s, scenarioIndex, rep, 0, completed));
+            yield break;
+        }
+
         TrialResult r = new TrialResult
         {
             scenarioId = s.scenarioId, category = s.generatedCategory, scenarioIndex = scenarioIndex, repeat = rep + 1, orientation = orientation,
@@ -554,7 +632,14 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             formationA = s.formationA.ToString(), formationB = s.formationB.ToString(),
             separation = s.separation, spacing = s.unitSpacing, durationLimit = s.durationSeconds,
             predictedOutcome = predicted, predictedSide = predicted > 0.0001f ? "TeamA" : predicted < -0.0001f ? "TeamB" : "Draw",
-            actualSide = "Invalid", firstHitSeconds = -1f
+            actualSide = "Invalid", firstHitSeconds = -1f,
+            simulationTimeScale = Time.timeScale, fixedDeltaTime = Time.fixedDeltaTime,
+            teamACost = ArmyCost(s.teamA), teamBCost = ArmyCost(s.teamB),
+            goalDistanceMeters = s.separation,
+            aTimeTo25PercentGoalSeconds = -1f,
+            aTimeTo50PercentGoalSeconds = -1f,
+            aTimeTo75PercentGoalSeconds = -1f,
+            aTimeToGoalSeconds = -1f
         };
 
         // Reverse the physical teams, not just their coordinates: actual Enemy/Allies tag,
@@ -564,8 +649,10 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         SpawnObjects bSpawner = aOnLeft ? enemySpawner : alliedSpawner;
         float aCenter = centerX + (aOnLeft ? -0.5f : 0.5f) * s.separation;
         float bCenter = centerX + (aOnLeft ? 0.5f : -0.5f) * s.separation;
-        bool aSuccess = SpawnArmy(s.teamA, aSpawner, true, aCenter, aOnLeft ? 1 : -1, s.formationA, s);
-        bool bSuccess = aSuccess && SpawnArmy(s.teamB, bSpawner, false, bCenter, aOnLeft ? -1 : 1, s.formationB, s);
+        r.aGoalX = bCenter;
+        r.bGoalX = aCenter;
+        bool aSuccess = SpawnArmy(s.teamA, aSpawner, true, aCenter, aOnLeft ? 1 : -1, aCenter, s.formationA, s);
+        bool bSuccess = aSuccess && SpawnArmy(s.teamB, bSpawner, false, bCenter, aOnLeft ? -1 : 1, bCenter, s.formationB, s);
         if (!aSuccess || !bSuccess)
         {
             r.note = "Spawn failed (check console, prefab, spawner state, tags and layers).";
@@ -580,6 +667,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         // Startup() waits 0.1 game seconds. Do not count startup time as combat time.
         yield return new WaitForSeconds(Mathf.Max(0.11f, startupGraceSeconds));
         float elapsed = 0f;
+        float nextFrontlineSample = 0f;
         bool ended = false;
         while (elapsed < s.durationSeconds)
         {
@@ -587,6 +675,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             float dt = Time.fixedDeltaTime;
             elapsed += dt;
             SampleDamage(r, elapsed);
+            UpdateFrontlineMetrics(r, elapsed, dt, s, scenarioIndex, rep + 1, orientation, aCenter, bCenter, ref nextFrontlineSample);
             int a = CountAlive(true), b = CountAlive(false);
             if (a == 0 || b == 0)
             {
@@ -606,13 +695,210 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         completed(r);
     }
 
-    bool SpawnArmy(List<ArmyEntry> entries, SpawnObjects spawner, bool isA, float armyCenterX, int forwardSign, Formation formation, Scenario s)
+
+    private class StallSegmentResult
+    {
+        public float elapsed;
+        public bool goalReached;
+        public bool attackersEliminated;
+        public int attackerInitial;
+        public int attackerRemaining;
+        public int defenderRemaining;
+        public float attackerInitialHp;
+        public float attackerRemainingHp;
+        public float defenderInitialHp;
+        public float defenderRemainingHp;
+        public float attackerDamageReceived;
+        public float defenderDamageReceived;
+        public float firstHitSeconds;
+        public float attackerMaxAdvance;
+        public float defenderMaxAdvance;
+    }
+
+    IEnumerator RunStallTrial(Scenario s, int scenarioIndex, int rep, int orientation, Action<TrialResult> completed)
+    {
+        StallSegmentResult defended = null;
+        yield return StartCoroutine(RunStallSegment(s, scenarioIndex, rep + 1, true, x => defended = x));
+        StallSegmentResult baseline = null;
+        yield return StartCoroutine(RunStallSegment(s, scenarioIndex, rep + 1, false, x => baseline = x));
+
+        TrialResult r = new TrialResult
+        {
+            scenarioId = s.scenarioId, category = "Stall", scenarioIndex = scenarioIndex,
+            repeat = rep + 1, orientation = 0,
+            teamADefinition = Definition(s.teamA), teamBDefinition = Definition(s.teamB),
+            formationA = s.formationA.ToString(), formationB = s.formationB.ToString(),
+            separation = s.separation, spacing = s.unitSpacing, durationLimit = s.durationSeconds,
+            predictedOutcome = 0f, predictedSide = "NotApplicable", actualSide = "Invalid",
+            firstHitSeconds = -1f, simulationTimeScale = Time.timeScale, fixedDeltaTime = Time.fixedDeltaTime,
+            teamACost = ArmyCost(s.teamA), teamBCost = ArmyCost(s.teamB),
+            goalDistanceMeters = s.separation, aGoalX = centerX + s.separation * 0.5f,
+            bGoalX = centerX - s.separation * 0.5f, stallDefenderCost = ArmyCost(s.teamB)
+        };
+
+        if (defended == null || baseline == null)
+        {
+            r.note = "Stall segment failed to initialize.";
+            completed?.Invoke(r);
+            yield break;
+        }
+
+        r.duration = defended.elapsed;
+        r.aInitial = defended.attackerInitial;
+        r.aSurvivors = defended.attackerRemaining;
+        r.bInitial = Count(s.teamB);
+        r.bSurvivors = defended.defenderRemaining;
+        r.aInitialHp = defended.attackerInitialHp;
+        r.aRemainingHp = defended.attackerRemainingHp;
+        r.bInitialHp = defended.defenderInitialHp;
+        r.bRemainingHp = defended.defenderRemainingHp;
+        r.aDamageReceived = defended.attackerDamageReceived;
+        r.bDamageReceived = defended.defenderDamageReceived;
+        r.firstHitSeconds = defended.firstHitSeconds;
+        r.aAdvanceMeters = defended.attackerMaxAdvance;
+        r.bAdvanceMeters = defended.defenderMaxAdvance;
+        r.stallGoalReached = defended.goalReached;
+        r.stallBaselineGoalReached = baseline.goalReached;
+        r.stallAttackersEliminated = defended.attackersEliminated;
+        r.stallTimeToGoalSeconds = defended.goalReached ? defended.elapsed : -1f;
+        r.stallTimeEquivalentSeconds = defended.goalReached ? defended.elapsed : s.durationSeconds;
+        r.stallBaselineTimeEquivalentSeconds = baseline.goalReached ? baseline.elapsed : s.durationSeconds;
+        r.stallIncomeGenerated = r.stallTimeEquivalentSeconds * stallIncomePerSecond;
+        r.stallNetValue = r.stallIncomeGenerated - r.stallDefenderCost;
+        r.stallIncrementalNetValue = ((r.stallTimeEquivalentSeconds - r.stallBaselineTimeEquivalentSeconds) * stallIncomePerSecond) - r.stallDefenderCost;
+        r.stallOutcome = defended.goalReached ? "AttackerReachedGoal" : defended.attackersEliminated ? "AttackersEliminated_CappedAtTrialHorizon" : "TimeLimit_Censored";
+        r.actualSide = defended.goalReached ? "TeamA" : defended.attackersEliminated ? "TeamB" : "Timeout";
+        r.note = "Team A attacks toward Team B spawn X. Stall income is simulated as time-equivalent seconds * configured income rate; deployment cost is subtracted. No Money component/base object is used. Non-arrival is capped at trial duration.";
+        completed?.Invoke(r);
+    }
+
+    IEnumerator RunStallSegment(Scenario s, int scenarioIndex, int repeat, bool includeDefenders, Action<StallSegmentResult> completed)
+    {
+        CleanupSpawned();
+        yield return new WaitForFixedUpdate();
+        float aCenter = centerX - s.separation * 0.5f;
+        float bCenter = centerX + s.separation * 0.5f;
+        bool aSpawned = SpawnArmy(s.teamA, alliedSpawner, true, aCenter, 1, aCenter, s.formationA, s);
+        bool bSpawned = !includeDefenders || (aSpawned && SpawnArmy(s.teamB, enemySpawner, false, bCenter, -1, bCenter, s.formationB, s));
+        if (!aSpawned || !bSpawned)
+        {
+            CleanupSpawned();
+            completed?.Invoke(null);
+            yield break;
+        }
+        Physics2D.SyncTransforms();
+        int initialAttackers = CountAlive(true);
+        float attackerInitialHp = InitialHp(true);
+        float defenderInitialHp = InitialHp(false);
+        TrialResult damageTracker = new TrialResult { firstHitSeconds = -1f };
+        yield return new WaitForSeconds(Mathf.Max(0.11f, startupGraceSeconds));
+        float elapsed = 0f;
+        bool reached = false;
+        bool eliminated = false;
+        while (elapsed < s.durationSeconds)
+        {
+            yield return new WaitForFixedUpdate();
+            elapsed += Time.fixedDeltaTime;
+            SampleDamage(damageTracker, elapsed);
+            float leadProgress = GetFrontlineProgress(true);
+            if (leadProgress >= s.separation - stallGoalTolerance)
+            {
+                reached = true;
+                break;
+            }
+            if (CountAlive(true) == 0)
+            {
+                eliminated = true;
+                break;
+            }
+        }
+        StallSegmentResult result = new StallSegmentResult
+        {
+            elapsed = elapsed,
+            goalReached = reached,
+            attackersEliminated = eliminated,
+            attackerInitial = initialAttackers,
+            attackerRemaining = CountAlive(true),
+            defenderRemaining = includeDefenders ? CountAlive(false) : 0,
+            attackerInitialHp = attackerInitialHp,
+            attackerRemainingHp = RemainingHp(true),
+            defenderInitialHp = defenderInitialHp,
+            defenderRemainingHp = includeDefenders ? RemainingHp(false) : 0f,
+            attackerDamageReceived = TotalDamageReceived(true),
+            defenderDamageReceived = TotalDamageReceived(false),
+            firstHitSeconds = damageTracker.firstHitSeconds,
+            attackerMaxAdvance = GetFrontlineProgress(true),
+            defenderMaxAdvance = includeDefenders ? GetFrontlineProgress(false) : 0f
+        };
+        CleanupSpawned();
+        completed?.Invoke(result);
+    }
+
+    void UpdateFrontlineMetrics(TrialResult r, float elapsed, float dt, Scenario scenario, int scenarioIndex, int repeat, int orientation,
+        float aOriginX, float bOriginX, ref float nextSampleTime)
+    {
+        float aFront = GetFrontlineProgress(true);
+        float bFront = GetFrontlineProgress(false);
+        r.aMaxFrontlineAdvance = Mathf.Max(r.aMaxFrontlineAdvance, aFront);
+        r.bMaxFrontlineAdvance = Mathf.Max(r.bMaxFrontlineAdvance, bFront);
+        r.aAverageLivingAdvance = GetAverageLivingAdvance(true);
+        r.bAverageLivingAdvance = GetAverageLivingAdvance(false);
+        r.aFrontlineIntegralMetersSeconds += Mathf.Max(0f, aFront) * dt;
+        r.bFrontlineIntegralMetersSeconds += Mathf.Max(0f, bFront) * dt;
+
+        float distance = Mathf.Max(0.01f, scenario.separation);
+        if (r.aTimeTo25PercentGoalSeconds <= 0f && aFront >= distance * 0.25f) r.aTimeTo25PercentGoalSeconds = elapsed;
+        if (r.aTimeTo50PercentGoalSeconds <= 0f && aFront >= distance * 0.50f) r.aTimeTo50PercentGoalSeconds = elapsed;
+        if (r.aTimeTo75PercentGoalSeconds <= 0f && aFront >= distance * 0.75f) r.aTimeTo75PercentGoalSeconds = elapsed;
+        if (r.aTimeToGoalSeconds <= 0f && aFront >= distance) r.aTimeToGoalSeconds = elapsed;
+
+        if (elapsed + 0.0001f < nextSampleTime) return;
+        frontlineSamples.Add(new FrontlineSample
+        {
+            suiteId = _suiteId, scenarioId = scenario.scenarioId, scenarioIndex = scenarioIndex,
+            repeat = repeat, orientation = orientation, elapsedSeconds = elapsed,
+            timeScale = Time.timeScale, fixedDeltaTime = Time.fixedDeltaTime,
+            aFrontlineProgressMeters = aFront, bFrontlineProgressMeters = bFront,
+            aAlive = CountAlive(true), bAlive = CountAlive(false),
+            aRemainingHp = RemainingHp(true), bRemainingHp = RemainingHp(false)
+        });
+        nextSampleTime = elapsed + Mathf.Max(0.05f, frontlineSampleInterval);
+    }
+
+    float GetFrontlineProgress(bool teamA)
+    {
+        float max = 0f;
+        bool found = false;
+        foreach (ObservedUnit u in _units)
+        {
+            if (u.teamA != teamA || u.go == null || u.stats == null || u.stats._IsDead || u.stats._CurrentHealth <= 0f) continue;
+            float progress = (u.go.transform.position.x - u.teamOriginX) * u.forwardSign;
+            if (!found || progress > max) max = progress;
+            found = true;
+        }
+        return found ? max : 0f;
+    }
+
+    float GetAverageLivingAdvance(bool teamA)
+    {
+        float total = 0f; int count = 0;
+        foreach (ObservedUnit u in _units)
+        {
+            if (u.teamA != teamA || u.go == null || u.stats == null || u.stats._IsDead || u.stats._CurrentHealth <= 0f) continue;
+            total += (u.go.transform.position.x - u.teamOriginX) * u.forwardSign;
+            count++;
+        }
+        return count > 0 ? total / count : 0f;
+    }
+
+    bool SpawnArmy(List<ArmyEntry> entries, SpawnObjects spawner, bool isA, float armyCenterX, int forwardSign, float teamOriginX, Formation formation, Scenario s)
     {
         List<ScriptableStats> units = new List<ScriptableStats>();
         foreach (ArmyEntry e in entries)
             if (e != null && e.unit != null) for (int i = 0; i < Mathf.Max(0, e.count); i++) units.Add(e.unit);
 
         int n = units.Count;
+        if (n == 0) return true;
         int perRow = s.maxPerRow <= 0 ? n : Mathf.Max(1, s.maxPerRow);
         int rows = Mathf.CeilToInt((float)n / perRow);
         float yBase = overrideY ? centerY : spawner.transform.position.y;
@@ -645,7 +931,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             if (stats == null) return false;
             _units.Add(new ObservedUnit { go = go, stats = stats, teamA = isA,
                 startingPosition = pos, initialHp = Mathf.Max(0, stats._CurrentHealth),
-                previousHp = Mathf.Max(0, stats._CurrentHealth), forwardSign = forwardSign });
+                previousHp = Mathf.Max(0, stats._CurrentHealth), forwardSign = forwardSign, teamOriginX = teamOriginX });
         }
         return true;
     }
@@ -695,7 +981,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     }
     bool HasUntrackedLivingUnits()
     {
-        Stats[] existing = FindObjectsOfType<Stats>();
+        Stats[] existing = FindObjectsByType<Stats>(FindObjectsSortMode.None);
         foreach (Stats s in existing)
             if (s != null && s.gameObject.activeInHierarchy && !s._IsDead && s._CurrentHealth > 0f && !_spawned.Contains(s.gameObject))
                 return true;
@@ -736,7 +1022,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
 
     ScenarioSummary Summarize(Scenario s, int index)
     {
-        var summary = new ScenarioSummary { scenarioId = s.scenarioId, category = s.generatedCategory, scenarioIndex = index, prediction = Predict(s) };
+        var summary = new ScenarioSummary { scenarioId = s.scenarioId, category = s.generatedCategory, scenarioIndex = index, prediction = experimentObjective == ExperimentObjective.Stall ? 0f : Predict(s) };
         foreach (TrialResult r in trialResults)
         {
             if (r.scenarioIndex != index) continue;
@@ -749,7 +1035,15 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             summary.averageDuration += r.duration;
             summary.averageAHealthFraction += r.aRemainingHp / Mathf.Max(1f, r.aInitialHp);
             summary.averageBHealthFraction += r.bRemainingHp / Mathf.Max(1f, r.bInitialHp);
-            if (r.actualSide == "TeamA" || r.actualSide == "TeamB")
+            if (experimentObjective == ExperimentObjective.Stall)
+            {
+                summary.averageStallNetValue += r.stallNetValue;
+                summary.averageStallIncrementalNetValue += r.stallIncrementalNetValue;
+                summary.averageStallTimeEquivalentSeconds += r.stallTimeEquivalentSeconds;
+                if (r.stallGoalReached) summary.stallGoalReachedCount++;
+                if (r.stallAttackersEliminated) summary.stallAttackersEliminatedCount++;
+            }
+            if (experimentObjective != ExperimentObjective.Stall && (r.actualSide == "TeamA" || r.actualSide == "TeamB"))
             {
                 summary.decisiveTrials++;
                 if (r.actualSide == r.predictedSide) summary.predictedSideCorrect++;
@@ -760,6 +1054,9 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             summary.averageDuration /= summary.completed;
             summary.averageAHealthFraction /= summary.completed;
             summary.averageBHealthFraction /= summary.completed;
+            summary.averageStallNetValue /= summary.completed;
+            summary.averageStallIncrementalNetValue /= summary.completed;
+            summary.averageStallTimeEquivalentSeconds /= summary.completed;
         }
         return summary;
     }
@@ -776,41 +1073,57 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         string path = Application.persistentDataPath;
         try
         {
-            var scenariosCsv = new StringBuilder("suite_id,scenario_index,scenario_id,team_a,team_b,formation_a,formation_b,separation,spacing,row_spacing,max_per_row,repetitions,reverse_orientation,duration_limit,predicted_unweighted_outcome,predicted_side,source_mode,category,generation_seed,team_a_cost,team_b_cost\n");
+            var scenariosCsv = new StringBuilder("suite_id,experiment_objective,simulation_time_scale,fixed_delta_time,center_x,override_y,center_y,startup_grace_seconds,frontline_sample_interval,stall_goal_tolerance,stall_income_per_second,scenario_index,scenario_id,team_a,team_b,formation_a,formation_b,separation,spacing,row_spacing,max_per_row,repetitions,reverse_orientation,duration_limit,predicted_unweighted_outcome,predicted_side,source_mode,category,generation_seed,team_a_cost,team_b_cost\n");
             for (int i = 0; i < _suiteScenarios.Count; i++)
             {
-                Scenario s = _suiteScenarios[i]; float prediction = Predict(s);
-                scenariosCsv.Append(Csv(_suiteId)).Append(',').Append(i).Append(',').Append(Csv(s.scenarioId)).Append(',')
+                Scenario s = _suiteScenarios[i]; float prediction = experimentObjective == ExperimentObjective.Stall ? 0f : Predict(s);
+                scenariosCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(F(_suiteTimeScale)).Append(',').Append(F(_suiteFixedDeltaTime)).Append(',').Append(F(centerX)).Append(',').Append(overrideY).Append(',').Append(F(centerY)).Append(',').Append(F(startupGraceSeconds)).Append(',').Append(F(frontlineSampleInterval)).Append(',').Append(F(stallGoalTolerance)).Append(',').Append(F(stallIncomePerSecond)).Append(',').Append(i).Append(',').Append(Csv(s.scenarioId)).Append(',')
                     .Append(Csv(Definition(s.teamA))).Append(',').Append(Csv(Definition(s.teamB))).Append(',')
                     .Append(s.formationA).Append(',').Append(s.formationB).Append(',').Append(F(s.separation)).Append(',')
                     .Append(F(s.unitSpacing)).Append(',').Append(F(s.rowSpacing)).Append(',').Append(s.maxPerRow).Append(',')
-                    .Append(s.repetitions).Append(',').Append(s.reverseOrientation).Append(',').Append(F(s.durationSeconds)).Append(',')
-                    .Append(F(prediction)).Append(',').Append(prediction > 0.0001f ? "TeamA" : prediction < -0.0001f ? "TeamB" : "Draw")
+                    .Append(s.repetitions).Append(',').Append(experimentObjective == ExperimentObjective.Stall ? false : s.reverseOrientation).Append(',').Append(F(s.durationSeconds)).Append(',')
+                    .Append(F(prediction)).Append(',').Append(experimentObjective == ExperimentObjective.Stall ? "NotApplicable" : prediction > 0.0001f ? "TeamA" : prediction < -0.0001f ? "TeamB" : "Draw")
                     .Append(',').Append(_activeMode).Append(',').Append(Csv(s.generatedCategory)).Append(',').Append(_activeSeed)
                     .Append(',').Append(ArmyCost(s.teamA)).Append(',').Append(ArmyCost(s.teamB)).AppendLine();
             }
-            var trialsCsv = new StringBuilder("suite_id,scenario_index,scenario_id,repeat,orientation,team_a,team_b,formation_a,formation_b,separation,spacing,duration_limit,predicted_unweighted_outcome,predicted_side,actual_side,duration,a_initial,b_initial,a_survivors,b_survivors,a_initial_hp,b_initial_hp,a_remaining_hp,b_remaining_hp,a_damage_received,b_damage_received,a_mean_advance,b_mean_advance,first_hit_seconds,note,category\n");
+            var trialsCsv = new StringBuilder("suite_id,experiment_objective,simulation_time_scale,fixed_delta_time,scenario_index,scenario_id,repeat,orientation,team_a,team_b,formation_a,formation_b,separation,spacing,duration_limit,predicted_unweighted_outcome,predicted_side,actual_side,duration,a_initial,b_initial,a_survivors,b_survivors,a_initial_hp,b_initial_hp,a_remaining_hp,b_remaining_hp,a_damage_received,b_damage_received,a_mean_advance,b_mean_advance,first_hit_seconds,goal_distance,a_goal_x,b_goal_x,a_max_frontline,b_max_frontline,a_avg_living_advance,b_avg_living_advance,a_frontline_integral,b_frontline_integral,a_time_25,a_time_50,a_time_75,a_time_goal,stall_goal_reached,stall_baseline_goal_reached,stall_attackers_eliminated,stall_time_to_goal,stall_time_equivalent,stall_baseline_time_equivalent,stall_income_generated,stall_defender_cost,stall_net_value,stall_incremental_net_value,stall_outcome,note,category\n");
             foreach (TrialResult r in trialResults)
-                trialsCsv.Append(Csv(_suiteId)).Append(',').Append(r.scenarioIndex).Append(',').Append(Csv(r.scenarioId)).Append(',').Append(r.repeat).Append(',').Append(r.orientation).Append(',')
+                trialsCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(F(r.simulationTimeScale)).Append(',').Append(F(r.fixedDeltaTime)).Append(',').Append(r.scenarioIndex).Append(',').Append(Csv(r.scenarioId)).Append(',').Append(r.repeat).Append(',').Append(r.orientation).Append(',')
                     .Append(Csv(r.teamADefinition)).Append(',').Append(Csv(r.teamBDefinition)).Append(',').Append(r.formationA).Append(',').Append(r.formationB).Append(',')
                     .Append(F(r.separation)).Append(',').Append(F(r.spacing)).Append(',').Append(F(r.durationLimit)).Append(',').Append(F(r.predictedOutcome)).Append(',')
                     .Append(r.predictedSide).Append(',').Append(r.actualSide).Append(',').Append(F(r.duration)).Append(',')
                     .Append(r.aInitial).Append(',').Append(r.bInitial).Append(',').Append(r.aSurvivors).Append(',').Append(r.bSurvivors).Append(',')
                     .Append(F(r.aInitialHp)).Append(',').Append(F(r.bInitialHp)).Append(',').Append(F(r.aRemainingHp)).Append(',').Append(F(r.bRemainingHp)).Append(',')
                     .Append(F(r.aDamageReceived)).Append(',').Append(F(r.bDamageReceived)).Append(',').Append(F(r.aAdvanceMeters)).Append(',').Append(F(r.bAdvanceMeters)).Append(',')
-                    .Append(F(r.firstHitSeconds)).Append(',').Append(Csv(r.note)).Append(',').Append(Csv(r.category)).AppendLine();
-            var summaryCsv = new StringBuilder("suite_id,scenario_index,scenario_id,predicted_unweighted_outcome,completed,invalid,a_wins,b_wins,draws,timeouts,decisive_trials,predicted_correct,accuracy_decisive,average_duration,average_a_hp_fraction,average_b_hp_fraction,category\n");
+                    .Append(F(r.firstHitSeconds)).Append(',').Append(F(r.goalDistanceMeters)).Append(',').Append(F(r.aGoalX)).Append(',').Append(F(r.bGoalX)).Append(',')
+                    .Append(F(r.aMaxFrontlineAdvance)).Append(',').Append(F(r.bMaxFrontlineAdvance)).Append(',').Append(F(r.aAverageLivingAdvance)).Append(',').Append(F(r.bAverageLivingAdvance)).Append(',')
+                    .Append(F(r.aFrontlineIntegralMetersSeconds)).Append(',').Append(F(r.bFrontlineIntegralMetersSeconds)).Append(',')
+                    .Append(F(r.aTimeTo25PercentGoalSeconds)).Append(',').Append(F(r.aTimeTo50PercentGoalSeconds)).Append(',').Append(F(r.aTimeTo75PercentGoalSeconds)).Append(',').Append(F(r.aTimeToGoalSeconds)).Append(',')
+                    .Append(r.stallGoalReached).Append(',').Append(r.stallBaselineGoalReached).Append(',').Append(r.stallAttackersEliminated).Append(',')
+                    .Append(F(r.stallTimeToGoalSeconds)).Append(',').Append(F(r.stallTimeEquivalentSeconds)).Append(',').Append(F(r.stallBaselineTimeEquivalentSeconds)).Append(',')
+                    .Append(F(r.stallIncomeGenerated)).Append(',').Append(F(r.stallDefenderCost)).Append(',').Append(F(r.stallNetValue)).Append(',').Append(F(r.stallIncrementalNetValue)).Append(',')
+                    .Append(Csv(r.stallOutcome)).Append(',').Append(Csv(r.note)).Append(',').Append(Csv(r.category)).AppendLine();
+            var summaryCsv = new StringBuilder("suite_id,experiment_objective,scenario_index,scenario_id,predicted_unweighted_outcome,completed,invalid,a_wins,b_wins,draws,timeouts,decisive_trials,predicted_correct,accuracy_decisive,average_duration,average_a_hp_fraction,average_b_hp_fraction,average_stall_net_value,average_stall_incremental_net_value,average_stall_time_equivalent,stall_goal_reached_count,stall_attackers_eliminated_count,category\n");
             foreach (ScenarioSummary s in summaries)
-                summaryCsv.Append(Csv(_suiteId)).Append(',').Append(s.scenarioIndex).Append(',').Append(Csv(s.scenarioId)).Append(',')
+                summaryCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(s.scenarioIndex).Append(',').Append(Csv(s.scenarioId)).Append(',')
                     .Append(F(s.prediction)).Append(',').Append(s.completed).Append(',').Append(s.invalid).Append(',')
                     .Append(s.aWins).Append(',').Append(s.bWins).Append(',').Append(s.draws).Append(',').Append(s.timeouts).Append(',')
                     .Append(s.decisiveTrials).Append(',').Append(s.predictedSideCorrect).Append(',')
                     .Append(s.decisiveTrials > 0 ? F((float)s.predictedSideCorrect / s.decisiveTrials) : "").Append(',')
-                    .Append(F(s.averageDuration)).Append(',').Append(F(s.averageAHealthFraction)).Append(',').Append(F(s.averageBHealthFraction)).Append(',').Append(Csv(s.category)).AppendLine();
+                    .Append(F(s.averageDuration)).Append(',').Append(F(s.averageAHealthFraction)).Append(',').Append(F(s.averageBHealthFraction)).Append(',')
+                    .Append(F(s.averageStallNetValue)).Append(',').Append(F(s.averageStallIncrementalNetValue)).Append(',').Append(F(s.averageStallTimeEquivalentSeconds)).Append(',')
+                    .Append(s.stallGoalReachedCount).Append(',').Append(s.stallAttackersEliminatedCount).Append(',').Append(Csv(s.category)).AppendLine();
             File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_scenarios.csv"), scenariosCsv.ToString(), Encoding.UTF8);
             File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_trials.csv"), trialsCsv.ToString(), Encoding.UTF8);
             File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_summary.csv"), summaryCsv.ToString(), Encoding.UTF8);
-            Debug.Log("[ArmyValidation] Exported 3 CSVs to " + path, this);
+            var frontlineCsv = new StringBuilder("suite_id,scenario_id,scenario_index,repeat,orientation,elapsed_seconds,time_scale,fixed_delta_time,a_frontline_progress_m,b_frontline_progress_m,a_alive,b_alive,a_remaining_hp,b_remaining_hp\n");
+            foreach (FrontlineSample f in frontlineSamples)
+                frontlineCsv.Append(Csv(f.suiteId)).Append(',').Append(Csv(f.scenarioId)).Append(',').Append(f.scenarioIndex).Append(',').Append(f.repeat).Append(',').Append(f.orientation).Append(',')
+                    .Append(F(f.elapsedSeconds)).Append(',').Append(F(f.timeScale)).Append(',').Append(F(f.fixedDeltaTime)).Append(',')
+                    .Append(F(f.aFrontlineProgressMeters)).Append(',').Append(F(f.bFrontlineProgressMeters)).Append(',').Append(f.aAlive).Append(',').Append(f.bAlive).Append(',')
+                    .Append(F(f.aRemainingHp)).Append(',').Append(F(f.bRemainingHp)).AppendLine();
+            File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_frontline.csv"), frontlineCsv.ToString(), Encoding.UTF8);
+            Debug.Log("[ArmyValidation] Exported 4 CSVs to " + path, this);
 #if UNITY_EDITOR
             EditorUtility.RevealInFinder(path);
 #endif

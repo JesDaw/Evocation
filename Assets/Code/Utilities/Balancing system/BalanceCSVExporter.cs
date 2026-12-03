@@ -14,6 +14,8 @@ public class BalanceCSVExporter : MonoBehaviour
 
     [Tooltip("Drag your ClanStats assets here (or click Auto-Find Clans).")]
     public ClanStats[] all_clan_stats;
+    [Tooltip("BalanceConfig containing the legacy and objective-specific individual-stat models.")]
+    public BalanceConfig balanceConfig;
 
     [Header("Export Settings")]
     public string fileName = "GameBalanceReport.csv";
@@ -48,6 +50,14 @@ public class BalanceCSVExporter : MonoBehaviour
             var runner = FindFirstObjectByType<BalanceSimulationRunner>();
             if (runner != null) anchorUnit = runner.anchorUnit;
         }
+        if (balanceConfig == null)
+        {
+#if UNITY_EDITOR
+            string[] configGuids = AssetDatabase.FindAssets("t:BalanceConfig");
+            if (configGuids.Length > 0)
+                balanceConfig = AssetDatabase.LoadAssetAtPath<BalanceConfig>(AssetDatabase.GUIDToAssetPath(configGuids[0]));
+#endif
+        }
 
         StringBuilder csv = new StringBuilder();
 
@@ -61,7 +71,7 @@ public class BalanceCSVExporter : MonoBehaviour
 
         // ── 2. CLAN-BY-CLAN BREAKDOWN WITH STATS ────────────────────────
         csv.AppendLine("ROSTER & CLAN STATISTICS");
-        string header = "Clan,Row Type,Unit Name,Spawn Cost,Calculated Power,Discrepancy (Power - Cost),Max Health,Attack Dmg,Move Speed,Horizontal Range,Attack Freq (hits/s),KB Dmg,KB Max HP,RPS Type,Notes";
+        string header = "Clan,Row Type,Unit Name,Spawn Cost,Calculated Power,Discrepancy (Power - Cost),Max Health,Attack Dmg,Move Speed,Horizontal Range,Attack Freq (hits/s),KB Dmg,KB Max HP,Max Targets,RPS Type,Notes";
         csv.AppendLine(header);
 
         if (all_clan_stats != null)
@@ -97,13 +107,14 @@ public class BalanceCSVExporter : MonoBehaviour
                             freq = freq,
                             kbd = s._KnockBackDamage,
                             kbh = s._KnockBackMaxHealth,
+                            maxTargets = PowerMath.GetProfile(s).MaxTargets,
                             rps = s.RPS_Type,
                             notes = s.OtherNotes?.Replace(",", ";").Replace("\n", " ")
                         };
                         clanUnits.Add(row);
 
                         // Character row
-                        csv.AppendLine($"\"{row.clan}\",Unit,\"{row.name}\",{row.cost},{row.calcPower:F1},{row.discrepancy:F1},{row.hp},{row.atk},{row.move:F2},{row.range:F2},{row.freq:F2},{row.kbd:F1},{row.kbh:F1},\"{row.rps}\",\"{row.notes}\"");
+                        csv.AppendLine($"\"{row.clan}\",Unit,\"{row.name}\",{row.cost},{row.calcPower:F1},{row.discrepancy:F1},{row.hp},{row.atk},{row.move:F2},{row.range:F2},{row.freq:F2},{row.kbd:F1},{row.kbh:F1},{row.maxTargets},\"{row.rps}\",\"{row.notes}\"");
                     }
                 }
 
@@ -118,6 +129,15 @@ public class BalanceCSVExporter : MonoBehaviour
 
                 csv.AppendLine(); // Blank line between clans
             }
+        }
+
+        if (balanceConfig != null)
+        {
+            AppendModel(csv, "LEGACY_COMPOSITE", balanceConfig.elasticities);
+            AppendModel(csv, "COMBAT", balanceConfig.combatElasticities);
+            AppendModel(csv, "CLAIM_GROUND", balanceConfig.groundElasticities);
+            AppendModel(csv, "STALL_INCOME", balanceConfig.stallElasticities);
+            csv.AppendLine("Stall Income Per Second," + balanceConfig.stallIncomePerSecond.ToString("F3", System.Globalization.CultureInfo.InvariantCulture));
         }
 
         string fullPath = Path.Combine(Application.dataPath, fileName);
@@ -145,6 +165,7 @@ public class BalanceCSVExporter : MonoBehaviour
         float[] freqs  = new float[n];
         float[] kbds   = new float[n];
         float[] kbhs   = new float[n];
+        float[] targets = new float[n];
 
         for (int i = 0; i < n; i++)
         {
@@ -158,22 +179,41 @@ public class BalanceCSVExporter : MonoBehaviour
             freqs[i]  = units[i].freq;
             kbds[i]   = units[i].kbd;
             kbhs[i]   = units[i].kbh;
+            targets[i] = units[i].maxTargets;
         }
 
         // 1. AVERAGE
-        csv.AppendLine($"\"{theme}\",AVERAGE,({n} Units),{Avg(costs):F1},{Avg(powers):F1},{Avg(discs):F1},{Avg(hps):F1},{Avg(atks):F1},{Avg(moves):F2},{Avg(ranges):F2},{Avg(freqs):F2},{Avg(kbds):F1},{Avg(kbhs):F1},,");
+        csv.AppendLine($"\"{theme}\",AVERAGE,({n} Units),{Avg(costs):F1},{Avg(powers):F1},{Avg(discs):F1},{Avg(hps):F1},{Avg(atks):F1},{Avg(moves):F2},{Avg(ranges):F2},{Avg(freqs):F2},{Avg(kbds):F1},{Avg(kbhs):F1},{Avg(targets):F1},,");
 
         // 2. STANDARD DEVIATION
-        csv.AppendLine($"\"{theme}\",STD DEV,,{StdDev(costs):F1},{StdDev(powers):F1},{StdDev(discs):F1},{StdDev(hps):F1},{StdDev(atks):F1},{StdDev(moves):F2},{StdDev(ranges):F2},{StdDev(freqs):F2},{StdDev(kbds):F1},{StdDev(kbhs):F1},,");
+        csv.AppendLine($"\"{theme}\",STD DEV,,{StdDev(costs):F1},{StdDev(powers):F1},{StdDev(discs):F1},{StdDev(hps):F1},{StdDev(atks):F1},{StdDev(moves):F2},{StdDev(ranges):F2},{StdDev(freqs):F2},{StdDev(kbds):F1},{StdDev(kbhs):F1},{StdDev(targets):F1},,");
 
         // 3. RANGE (MAX - MIN)
-        csv.AppendLine($"\"{theme}\",RANGE (Max-Min),,{Range(costs):F1},{Range(powers):F1},{Range(discs):F1},{Range(hps):F1},{Range(atks):F1},{Range(moves):F2},{Range(ranges):F2},{Range(freqs):F2},{Range(kbds):F1},{Range(kbhs):F1},,");
+        csv.AppendLine($"\"{theme}\",RANGE (Max-Min),,{Range(costs):F1},{Range(powers):F1},{Range(discs):F1},{Range(hps):F1},{Range(atks):F1},{Range(moves):F2},{Range(ranges):F2},{Range(freqs):F2},{Range(kbds):F1},{Range(kbhs):F1},{Range(targets):F1},,");
     }
 
     private struct UnitRowData
     {
         public string clan, name, rps, notes;
         public float cost, calcPower, discrepancy, hp, atk, move, range, freq, kbd, kbh;
+        public int maxTargets;
+    }
+
+    private static void AppendModel(StringBuilder csv, string label, BalanceSimulationRunner.CobbDouglasElasticities e)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        csv.AppendLine();
+        csv.AppendLine("OBJECTIVE MODEL," + label);
+        csv.AppendLine("Parameter,Value");
+        csv.AppendLine("Scale Constant," + e.scaleConstant.ToString("F6", inv));
+        csv.AppendLine("e_Health," + e.e_Health.ToString("F6", inv));
+        csv.AppendLine("e_DPS," + e.e_DPS.ToString("F6", inv));
+        csv.AppendLine("e_Range," + e.e_Range.ToString("F6", inv));
+        csv.AppendLine("e_MoveSpeed," + e.e_MoveSpeed.ToString("F6", inv));
+        csv.AppendLine("e_KBD," + e.e_KBD.ToString("F6", inv));
+        csv.AppendLine("e_KBH," + e.e_KBH.ToString("F6", inv));
+        csv.AppendLine("e_MaxTargets," + e.e_MaxTargets.ToString("F6", inv));
+        csv.AppendLine("R Squared," + e.rSquared.ToString("F6", inv));
     }
 
     private static float Avg(float[] vals)
