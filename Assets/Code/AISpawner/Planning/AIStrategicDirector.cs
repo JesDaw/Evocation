@@ -17,6 +17,13 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class AIStrategicDirector : MonoBehaviour
 {
+    // RETIRED: AILevelHarness disables this component, and the unified AI never
+    // requests its decisions. These neutral legacy defaults exist only so old
+    // inspector/plan-executor diagnostics continue compiling while scene components
+    // are migrated. They must NOT be treated as active clan personality controls.
+    const float LegacyWaveConcentration = 0.5f;
+    const float LegacyInitiative = 0.5f;
+    const float LegacyEconomicPatience = 0.5f;
     public enum OperationalGoal
     {
         BuildBreakthrough,
@@ -42,7 +49,7 @@ public sealed class AIStrategicDirector : MonoBehaviour
     float maxCombinedPushCost = 0f;
 
     [Header("Variable-sized plans (opt-in)")]
-    [Tooltip("OFF preserves the existing two-unit selector exactly. ON lets AIClan.waveConcentration choose 2 through Max Units Per Plan.")]
+    [Tooltip("OFF preserves the existing two-unit selector exactly. ON lets retired wave control choose 2 through Max Units Per Plan.")]
     [SerializeField] bool enableVariableSizedPlans = false;
 
     [Tooltip("Maximum ordered purchases in one plan. Larger plans are initially executed sequentially rather than forecast as one coordinated launch.")]
@@ -67,7 +74,7 @@ public sealed class AIStrategicDirector : MonoBehaviour
     public string LastEconomicExplanation => lastEconomicExplanation;
 
     [Header("Initiative: Doctrine vs Battlefield Counterplay (Opt-In)")]
-    [Tooltip("OFF retains the existing M3 tactical ranking. ON blends doctrine strength with ExpectedOutcomeCalculator's predicted improvement against the player's current units. AIClan.initiative 0 = reactive counterplay, 1 = proactive doctrine. Purchases and plan timing are unchanged.")]
+    [Tooltip("OFF retains the existing M3 tactical ranking. ON blends doctrine strength with ExpectedOutcomeCalculator's predicted improvement against the player's current units. retired initiative control 0 = reactive counterplay, 1 = proactive doctrine. Purchases and plan timing are unchanged.")]
     [SerializeField] bool enableInitiativeCounterplay = false;
 
     [Tooltip("Latest initiative diagnostic. Counterplay is evaluated using the existing, unweighted ExpectedOutcomeCalculator. Read-only at runtime.")]
@@ -153,7 +160,7 @@ public sealed class AIStrategicDirector : MonoBehaviour
         // foundation pair by a two-unit coordinated cooldown window.
         int requestedCount = enableVariableSizedPlans && harness != null && harness.aiClan != null
             ? Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(2f, Mathf.Max(2, maxUnitsPerPlan),
-                Mathf.Clamp01(harness.aiClan.waveConcentration))),
+                Mathf.Clamp01(LegacyWaveConcentration))),
                 2, Mathf.Max(2, maxUnitsPerPlan))
             : 2;
         ScriptableStats first, second;
@@ -228,16 +235,16 @@ public sealed class AIStrategicDirector : MonoBehaviour
                         float doctrineNormalized = Mathf.Clamp01(score + repetition * 0.12f);
                         float counterNormalized = marginal / maxExtensionGain;
                         score = Mathf.Lerp(counterNormalized, doctrineNormalized,
-                            Mathf.Clamp01(harness.aiClan.initiative)) - repetition * 0.12f;
+                            Mathf.Clamp01(LegacyInitiative)) - repetition * 0.12f;
                     }
 
                     if (enableEconomicPlanValuation)
                     {
                         float candidateCost = runningCost + candidate._spawnCost;
                         float previousPenalty = GetEconomicDenominator(harness, runningCost,
-                            initialPlanCost, harness.aiClan.economicPatience);
+                            initialPlanCost, LegacyEconomicPatience);
                         float nextPenalty = GetEconomicDenominator(harness, candidateCost,
-                            initialPlanCost, harness.aiClan.economicPatience);
+                            initialPlanCost, LegacyEconomicPatience);
                         // Penalize extra commitment instead of replacing the M2 heuristic.
                         // The comparison is incremental, so existing prefix cost cancels.
                         score -= Mathf.Max(0f, nextPenalty - previousPenalty);
@@ -300,7 +307,7 @@ public sealed class AIStrategicDirector : MonoBehaviour
 
         // Personality is owned by the AIClan ScriptableObject.
         float waveConcentration =
-            Mathf.Clamp01(clan.waveConcentration);
+            Mathf.Clamp01(LegacyWaveConcentration);
 
         LastWaveConcentration = waveConcentration;
 
@@ -377,7 +384,7 @@ public sealed class AIStrategicDirector : MonoBehaviour
         var counterplaySnapshots = enableInitiativeCounterplay
             ? CaptureCounterplayBattlefield() : null;
         bool hasPlayerBattlefield = counterplaySnapshots != null && counterplaySnapshots.Count > 0;
-        float initiative = Mathf.Clamp01(clan.initiative);
+        float initiative = Mathf.Clamp01(LegacyInitiative);
         var evaluations = new List<PairEvaluation>();
         float maxCounterGain = 0f;
 
@@ -482,7 +489,7 @@ public sealed class AIStrategicDirector : MonoBehaviour
             float score = blendedMerit;
             if (enableEconomicPlanValuation)
                 score = blendedMerit / GetEconomicDenominator(harness, entry.cost,
-                    2f * MaxCost(units), clan.economicPatience);
+                    2f * MaxCost(units), LegacyEconomicPatience);
             entry.counterScore = counterScore;
             entry.blendedMerit = blendedMerit;
             entry.finalScore = score;
@@ -564,7 +571,7 @@ public sealed class AIStrategicDirector : MonoBehaviour
                 "real money {6:0.##}; virtual budget {7:0.##}; effective income {8:0.##}/s. " +
                 "Time is a ranking estimate, not an execution deadline.",
                 selectedMerit, bestScore, runnerUpScore, selectedInvestment,
-                selectedWait, Mathf.Clamp01(clan.economicPatience),
+                selectedWait, Mathf.Clamp01(LegacyEconomicPatience),
                 Money.AIInstance != null ? Money.AIInstance.CurrentMoney : 0f,
                 harness.VirtualBudget, GetEffectiveFundingRate(harness))
             : "Economic valuation OFF: original M2 plan scoring is unchanged.";

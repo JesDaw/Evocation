@@ -24,6 +24,17 @@ public class Money : MonoBehaviour
     public int CurrentMoneyCapacity => MaxMoney != null && CurrentMaxMoneyIndex >= 0 &&
         CurrentMaxMoneyIndex < MaxMoney.Length ? MaxMoney[CurrentMaxMoneyIndex] : 0;
 
+    // Non-mutating tier inspection for the unified AI funding forecast.
+    public int WalletTierCount => MaxMoney == null ? 0 : MaxMoney.Length;
+    public int MaxWalletCapacity => MaxMoney == null || MaxMoney.Length == 0 ? 0 : MaxMoney[MaxMoney.Length - 1];
+    public bool HasHigherWalletTier => MaxMoney != null && CurrentMaxMoneyIndex >= 0 && CurrentMaxMoneyIndex < MaxMoney.Length - 1;
+    public int CapacityAtTier(int tier) => MaxMoney != null && tier >= 0 && tier < MaxMoney.Length ? MaxMoney[tier] : 0;
+    public float UpgradePriceAtTier(int tier) => MaxMoney != null && CostToUpgradeMaxMoneyPercent != null &&
+        tier >= 0 && tier < MaxMoney.Length - 1 && tier < CostToUpgradeMaxMoneyPercent.Length
+        ? MaxMoney[tier] * CostToUpgradeMaxMoneyPercent[tier] : 0f;
+    public float IncomeAtTier(int tier) => MaxMoney != null && MaxMoney.Length > 0 && MaxMoney[0] > 0 &&
+        tier >= 0 && tier < MaxMoney.Length ? InitialMoneyGainPerSec * ((float)MaxMoney[tier] / MaxMoney[0]) : MoneyGainPerSec;
+
     public bool MoneyIsActive
     {
         get { return _money_is_active; }

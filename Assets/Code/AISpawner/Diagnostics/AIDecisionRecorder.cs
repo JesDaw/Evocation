@@ -46,9 +46,11 @@ namespace AIDecisionTrace
                 initialBudget = AILevelHarness.Instance != null ? AILevelHarness.Instance.VirtualBudget : -1f,
                 clan = clan != null ? clan.name : "", objective = objective,
                 orderedUnits = orderedUnits, selectionSource = source,
-                initiative = clan != null ? clan.initiative : float.NaN,
-                economicPatience = clan != null ? clan.economicPatience : float.NaN,
-                waveConcentration = clan != null ? clan.waveConcentration : float.NaN,
+                // These three values belong to the retired M3/M4 plan diagnostic schema.
+                // Do not silently relabel the new two-axis personality as old doctrine fields.
+                initiative = float.NaN,
+                economicPatience = float.NaN,
+                waveConcentration = float.NaN,
                 rankingReport = director != null && source == "Automatic" ? director.LastRankingReport : "Manual plan: no director ranking.",
                 directorReason = director != null && source == "Automatic" ? director.LastReason : "",
                 economicExplanation = director != null && source == "Automatic" ? director.LastEconomicExplanation : "",
@@ -105,7 +107,7 @@ namespace AIDecisionTrace
             if (observedExecutor == null)
                 observedExecutor = UnityEngine.Object.FindFirstObjectByType<AITacticalPlanExecutor>();
             var executor = observedExecutor;
-            if (executor == null || !executor.Enabled) return;
+            if (executor == null || !executor.isActiveAndEnabled || !executor.Enabled) return;
             var plan = GetPlan(executor.PlanNumber);
             if (plan == null) return;
             Money money = Money.AIInstance;

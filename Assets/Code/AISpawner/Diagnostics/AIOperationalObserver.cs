@@ -32,6 +32,12 @@ namespace AIDecisionTrace
     [DisallowMultipleComponent]
     public sealed class AIOperationalObserver : MonoBehaviour
     {
+        // Retired M6 shadow model: disabled by the unified harness. Neutral
+        // compatibility constants preserve compilation without reintroducing
+        // the old designer controls or mislabeling new personality variables.
+        const float LegacyInitiative = 0.5f;
+        const float LegacyPositionalValuation = 0f;
+        const float LegacyEconomicPatience = 0.5f;
         [Header("Operational Shadow Evaluator (Never Controls AI)")]
         [SerializeField] bool enableObservation = true;
         [SerializeField, Min(0.25f)] float sampleIntervalSeconds = 2f;
@@ -95,9 +101,9 @@ namespace AIDecisionTrace
                 incomeRate = ai != null ? ai.MoneyGainPerSec : -1f,
                 playerMoney = player != null ? player.CurrentMoney : -1f,
                 playerIncome = player != null ? player.MoneyGainPerSec : -1f,
-                initiative = h.aiClan.initiative,
-                positionalValuation = h.aiClan.positionalValuation,
-                economicPatience = h.aiClan.economicPatience,
+                initiative = LegacyInitiative,
+                positionalValuation = LegacyPositionalValuation,
+                economicPatience = LegacyEconomicPatience,
                 status = "Shadow evaluation only; no operation committed."
             };
             ScriptableStats[] roster = null;
@@ -136,7 +142,7 @@ namespace AIDecisionTrace
                         float gain = baseOutcome - with; // positive = improvement for AI
                         float combat = SignedNormalize(gain, outcomeGainScale);
                         float playerDenial = Mathf.Clamp01(objectiveIncentive / (1f + objectiveIncentive)) *
-                            Mathf.Clamp01(h.aiClan.positionalValuation) * denialWeight;
+                            Mathf.Clamp01(LegacyPositionalValuation) * denialWeight;
                         // A denial opportunity counts only if player units are currently present.
                         // Not a claim about future player pickup accessibility.
                         if (playerCount == 0) playerDenial = 0f;
@@ -167,7 +173,7 @@ namespace AIDecisionTrace
             {
                 objective = "Increase liquid reserves", maneuver = "Defer optional spending",
                 target = "AI economy", unit = "(none)", cost = 0f, estimatedWait = referenceWaitSeconds,
-                economicBenefit = reserveNeed, score = reserveNeed * (0.15f + 0.35f * h.aiClan.economicPatience),
+                economicBenefit = reserveNeed, score = reserveNeed * (0.15f + 0.35f * LegacyEconomicPatience),
                 caveat = "Relative cash balances only; no forecast of enemy spending, cap overflow, or tactical threat."
             });
             if (ai != null && ai.NextMoneyUpgradePrice > 0f)
