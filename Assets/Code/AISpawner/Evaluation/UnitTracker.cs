@@ -20,6 +20,25 @@ public class UnitTracker : MonoBehaviour
     [Tooltip("OFF preserves the previous whole-map calculation. ON evaluates each zone independently; units on different forks do not fight in the model.")]
     [SerializeField] bool useZoneSeparatedOutcomes = false;
     public bool ZoneSeparatedOutcomesEnabled => useZoneSeparatedOutcomes;
+    public bool HasAIBase => EnemyBase != null;
+    public float AIBaseWorldX => EnemyBase != null ? EnemyBase.position.x : 0f;
+
+    /// <summary>Read the base's LIVE Stats, not its ScriptableStats template.
+    /// False means base health is unavailable and threat uses its original sensitivity.
+    /// This never substitutes a fabricated HP value.</summary>
+    public bool TryGetAIBaseHealth(out float current, out float maximum)
+    {
+        current = 0f;
+        maximum = 0f;
+        if (EnemyBase == null) return false;
+        Stats st = EnemyBase.GetComponent<Stats>();
+        if (st == null) st = EnemyBase.GetComponentInParent<Stats>();
+        if (st == null || st._MaxHealth <= 0f) return false;
+        maximum = st._MaxHealth;
+        current = Mathf.Clamp(st._CurrentHealth, 0f, maximum);
+        return true;
+    }
+
 
     public enum HypotheticalPlacementPolicy
     {

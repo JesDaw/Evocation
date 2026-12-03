@@ -32,7 +32,9 @@ public class BalanceSimulationRunner : MonoBehaviour
     public float costPerAnchorEquivalent = 0f;
 
     [Tooltip("Automatically writes formula-predicted power and value discrepancies into each ScriptableStats asset when finished.")]
-    public bool autoUpdateScriptableStats = true;
+    public bool autoUpdateScriptableStats = false;
+    [Tooltip("When true, persist fitted objective models to the BalanceConfig asset. Leave OFF during experiments until the fits have been validated.")]
+    public bool saveFittedModelsToBalanceConfig = false;
 
     [Header("4. Synthetic Model Training")]
     [Tooltip("Generate randomized multi-stat synthetic units to train the formula.")]
@@ -43,7 +45,27 @@ public class BalanceSimulationRunner : MonoBehaviour
     [Tooltip("Seed used for trial conditions. Every tested unit receives the same jitter schedule for fair comparison.")]
     public int trialJitterSeed = 271828;
 
+    [Header("4A. Independent Validation")]
+    [Tooltip("Approximately one in five synthetic profiles is reserved for testing and never used for fitting the objective models. Real units are also excluded from objective training.")]
+    public bool useSyntheticHoldout = true;
+    [Tooltip("Synthetic profile indices divisible by this stride are withheld. 5 means approximately 20 percent withheld.")]
+    [Min(3)] public int syntheticHoldoutStride = 5;
+
+    [Header("4B. Controlled Movement-Speed Sweep (separate run)")]
+    [Tooltip("Number of fixed non-speed stat profiles; speed is varied alone within each profile. 1 = Anchor only, higher includes seeded synthetic baselines.")]
+    [Range(1, 5)] public int speedSweepProfileCount = 3;
+    [Min(2)] public int speedSweepSteps = 5;
+    [Min(0.1f)] public float speedSweepMinimum = 1.5f;
+    [Min(0.2f)] public float speedSweepMaximum = 5.5f;
+    [Min(2f)] public float speedSweepGoalDistance = 16f;
+    [Min(5f)] public float speedSweepTrialSeconds = 20f;
+    [Tooltip("Also run the original progressive Anchor gauntlet for each speed variant; slower, but directly measures combat-constrained ground progress.")]
+    public bool speedSweepIncludeContested = true;
+    [Tooltip("Export speed-sweep results to Application.dataPath. No ScriptableStats or BalanceConfig modifications.")]
+    public string speedSweepCsvFileName = "BalanceSpeedIsolation.csv";
+
     [Tooltip("How many times to test each character across jittered waves.")]
+
     [Range(1, 12)] public int repeatsPerUnit = 2;
 
     [Header("5. Progressive Wave Gauntlet & Inter-Wave Push")]
@@ -77,6 +99,22 @@ public class BalanceSimulationRunner : MonoBehaviour
     [Tooltip("Run each matchup with the test unit on both sides and average the results.")]
     public bool testBothOrientations = false;
 
+    [Header("6A. Objective-Specific Validation")]
+    [Tooltip("Run a separate individual-unit stall test against a standardized Anchor attacking force.")]
+    public bool runStallTrials = true;
+    [Tooltip("Synthetic income gained per simulated game second during stall trials. No Money component is used.")]
+    [Min(0f)] public float stallIncomePerSecond = 5f;
+    [Tooltip("Maximum simulated seconds for each stall trial. If the attacker is eliminated or does not reach the goal, stall time is capped here and marked censored/blocked.")]
+    [Min(5f)] public float stallTrialDurationSeconds = 60f;
+    [Tooltip("Total Anchor attackers sent in the fixed stall stream, including the first. Old scene values are preserved; set 8 for a useful first test.")]
+    [Min(1)] public int stallIncomingAnchorCount = 8;
+    [Tooltip("Seconds of simulated game time between Anchor spawns. 0 sends all at once; positive values make a repeated stream.")]
+    [Min(0f)] public float stallWaveIntervalSeconds = 5f;
+    [Tooltip("Y offset between successive attackers, if desired. 0 keeps all waves on the same path.")]
+    [Min(0f)] public float stallIncomingSpacing = 0f;
+    [Tooltip("Tolerance in world units for considering the attacker to have reached the defender spawn X goal.")]
+    [Min(0f)] public float stallGoalTolerance = 0.15f;
+
     [HideInInspector] public float frontlineVelocityWeight = 0.25f;
     [HideInInspector] public float anchorHpJitterFraction = 0.20f;
     [HideInInspector] public float combatEngagementDistance = 0f;
@@ -94,8 +132,30 @@ public class BalanceSimulationRunner : MonoBehaviour
     public List<TrialResult> results = new List<TrialResult>();
 
     [Header("8. Solved Cobb-Douglas Elasticities (Exponents)")]
-    [Tooltip("Solved multiplicative elasticities.")]
+    [Tooltip("Legacy combined combat + ground model. Preserved for existing calculated-power consumers.")]
     public CobbDouglasElasticities elasticities;
+    [Tooltip("Objective-specific individual-unit model trained on combat damage/survival results.")]
+    public CobbDouglasElasticities combatElasticities;
+    [Tooltip("Objective-specific individual-unit model trained on sustained forward-progress results.")]
+    public CobbDouglasElasticities groundElasticities;
+    [Tooltip("Objective-specific individual-unit model trained on 1 + additional defensive delay from a fixed Anchor stream. Income and unit cost are applied afterward.")]
+    public CobbDouglasElasticities stallElasticities;
+    [Tooltip("Independent real-roster fit quality for separate objective models, using synthetic-only objective fitting. These are diagnostics, not balance targets.")]
+    public float combatValidationRSquared;
+    public float groundValidationRSquared;
+    public float stallValidationRSquared;
+    [Tooltip("R² on withheld randomized synthetic profiles (not used for training). Negative values mean worse than predicting the holdout mean.")]
+    public float combatSyntheticHoldoutRSquared;
+    public float groundSyntheticHoldoutRSquared;
+    public float stallSyntheticHoldoutRSquared;
+    [Tooltip("Raw unconstrained log-regression movement coefficients; compare these to the actual model coefficient to detect clamping.")]
+    public float combatRawMovementCoefficient;
+    public float groundRawMovementCoefficient;
+    public float stallRawMovementCoefficient;
+    [Tooltip("Actual number of synthetic profiles used to train objective regressions.")]
+    public int objectiveTrainingSampleCount;
+    public int objectiveSyntheticHoldoutCount;
+
 
     [Header("9. Configuration & Export")]
     public BalanceConfig balanceConfig;
@@ -107,6 +167,10 @@ public class BalanceSimulationRunner : MonoBehaviour
     System.Random _trialRandom;
     float _originalTimeScale = 1f;
     bool _hasOriginalTimeScale = false;
+    // The no-defender traversal is deterministic for a given orientation and stream configuration.
+    // Cache it once per suite instead of simulating it for every roster and synthetic candidate.
+    readonly float[] _stallBaselineTimeByOrientation = { -1f, -1f };
+    readonly bool[] _stallBaselineReachedByOrientation = new bool[2];
 
     [System.Serializable]
     public struct TrialResult
@@ -114,6 +178,8 @@ public class BalanceSimulationRunner : MonoBehaviour
         public string unitName;
         public string clanName;
         public bool isSynthetic;
+        public bool objectiveTrainingProfile;
+        public bool objectiveHoldoutProfile;
         public ScriptableStats statsAsset;
 
         public int spawnCost;
@@ -136,6 +202,35 @@ public class BalanceSimulationRunner : MonoBehaviour
         public float moveRatio;
         public float kbdRatio;
         public float kbhRatio;
+        public float maxTargetsRatio;
+
+        public float combatEffectivenessScore;
+        public float groundEffectivenessScore;
+        public float stallTimeToGoalSeconds;
+        public float stallTimeEquivalentSeconds;
+        public float stallBaselineTimeEquivalentSeconds;
+        public bool stallGoalReached;
+        public bool stallAttackersEliminated;
+        public float stallGoalReachRate;
+        public float stallAttackerEliminationRate;
+        public float stallIncomeGenerated;
+        public float stallNetValue;
+        public float stallIncrementalNetValue;
+        public float stallAdditionalDelaySeconds;
+        public float stallBreakEvenIncomePerSecond;
+        public bool stallBreakEvenIsUpperBound;
+        public bool stallResultCensored;
+        public float stallPredictedAdditionalDelaySeconds;
+        public float combatPredictedEffectiveness;
+        public float groundPredictedEffectiveness;
+        public float stallPredictedIncome;
+
+        public float goalDistanceMeters;
+        public float goalX;
+        public float timeTo25PercentGoalSeconds;
+        public float timeTo50PercentGoalSeconds;
+        public float timeTo75PercentGoalSeconds;
+        public float timeToGoalSeconds;
 
         public float anchorsKilledEquivalent;
         public float timeSurvived;
@@ -145,6 +240,7 @@ public class BalanceSimulationRunner : MonoBehaviour
         public float formulaPredictedPower;
 
         public float averageTerritoryShiftMeters;
+        public float fixedHorizonGroundProgressMeters;
         public float finalTerritoryShiftMeters;
         public float averageCandidateAdvanceMeters;
         public float averageOpponentAdvanceMeters;
@@ -158,6 +254,7 @@ public class BalanceSimulationRunner : MonoBehaviour
     struct TrialSample
     {
         public float averageTerritoryShiftMeters;
+        public float fixedHorizonGroundProgressMeters;
         public float finalTerritoryShiftMeters;
         public float candidateAdvanceMeters;
         public float opponentAdvanceMeters;
@@ -169,6 +266,26 @@ public class BalanceSimulationRunner : MonoBehaviour
         public int anchorsDefeatedCount;
         public bool candidateDied;
         public bool opponentDied;
+        public float goalDistanceMeters;
+        public float goalX;
+        public float timeTo25PercentGoalSeconds;
+        public float timeTo50PercentGoalSeconds;
+        public float timeTo75PercentGoalSeconds;
+        public float timeToGoalSeconds;
+        public bool goalReached;
+    }
+
+    struct StallTrialSample
+    {
+        public float goalDistanceMeters;
+        public float goalX;
+        public float timeToGoalSeconds;
+        public float timeEquivalentSeconds;
+        public float baselineTimeEquivalentSeconds;
+        public bool goalReached;
+        public bool attackersEliminated;
+        public bool resultCensored;
+        public bool baselineReached;
     }
 
     [System.Serializable]
@@ -192,7 +309,11 @@ public class BalanceSimulationRunner : MonoBehaviour
         [Tooltip("Elasticity exponent for KnockBack Max Health (Poise).")]
         public float e_KBH;
 
+        [Tooltip("Elasticity exponent for effective maximum targets / AOE coverage.")]
+        public float e_MaxTargets;
+
         [Tooltip("Overall scaling multiplier (1.0 when normalized to Anchor).")]
+
         public float scaleConstant;
 
         [Tooltip("Goodness of fit (0 to 1) on the training set.")]
@@ -240,7 +361,22 @@ public class BalanceSimulationRunner : MonoBehaviour
             return;
         }
         if (isRunning) return;
+        if (autoUpdateScriptableStats)
+            Debug.LogWarning("[BalanceSim] Auto Update ScriptableStats is enabled. This run will overwrite calculated power/value discrepancy fields on real ScriptableStats and ClanStats assets.", this);
         StartCoroutine(RunSuiteCoroutine());
+    }
+
+    [ContextMenu("Run Controlled Movement-Speed Sweep (Play Mode)")]
+    public void StartMovementSpeedSweep()
+    {
+        if (!Application.isPlaying) { Debug.LogWarning("[BalanceSim] Enter Play Mode for movement diagnostics.", this); return; }
+        if (isRunning) { Debug.LogWarning("[BalanceSim] Stop the running suite first.", this); return; }
+        AutoWireReferences();
+        if (anchorUnit == null || alliedSpawner == null || enemySpawner == null)
+        { Debug.LogError("[BalanceSim] Speed sweep requires Anchor and both spawners.", this); return; }
+        if (Mathf.Abs(enemySpawner.transform.position.x - alliedSpawner.transform.position.x) < 0.01f || speedSweepMaximum <= speedSweepMinimum)
+        { Debug.LogError("[BalanceSim] Speed sweep requires separate spawner X coordinates and max speed greater than min speed.", this); return; }
+        StartCoroutine(RunMovementSpeedSweep());
     }
 
     public void StopSimulationSuite()
@@ -261,15 +397,13 @@ public class BalanceSimulationRunner : MonoBehaviour
         if (anchorUnit == null) return clones;
 
         _syntheticRandom = new System.Random(syntheticRandomSeed);
-        int count = Mathf.Max(16, syntheticTrainingUnitCount);
+        int count = Mathf.Max(12, syntheticTrainingUnitCount);
 
         for (int i = 0; i < count; i++)
         {
             ScriptableStats clone = Instantiate(anchorUnit);
             clone.name = $"Synthetic_{i + 1:000}";
-            if (anchorUnit.combatActions != null)
-                clone.combatActions = new List<CombatAction>(anchorUnit.combatActions);
-
+            clone.combatActions = CloneCombatActions(anchorUnit.combatActions);
             float hpMult       = RandomLogMultiplier(_syntheticRandom, 0.45f, 2.6f);
             float attackMult   = RandomLogMultiplier(_syntheticRandom, 0.50f, 3.0f);
             float cooldownMult = RandomLogMultiplier(_syntheticRandom, 0.65f, 2.5f);
@@ -294,6 +428,48 @@ public class BalanceSimulationRunner : MonoBehaviour
         }
 
         return clones;
+    }
+
+    static List<CombatAction> CloneCombatActions(List<CombatAction> source)
+    {
+        var clones = new List<CombatAction>();
+        if (source == null) return clones;
+        foreach (CombatAction a in source)
+        {
+            if (a == null) { clones.Add(null); continue; }
+            clones.Add(new CombatAction
+            {
+                actionName = a.actionName,
+                priority = a.priority,
+                definesStoppingRange = a.definesStoppingRange,
+                rangePercent = a.rangePercent,
+                extendsForward = a.extendsForward,
+                targetFriendly = a.targetFriendly,
+                includeSelf = a.includeSelf,
+                targetCondition = a.targetCondition,
+                maxTargets = a.maxTargets,
+                castCooldown = a.castCooldown,
+                ScaleEffectsWithUsersStats = a.ScaleEffectsWithUsersStats,
+                healthChangePercent = a.healthChangePercent,
+                knockbackPercent = a.knockbackPercent,
+                zoneSpawnPosition = a.zoneSpawnPosition,
+                ZoneTargetsEnemies = a.ZoneTargetsEnemies,
+                UseProjectile = a.UseProjectile,
+                projectileSettings = a.projectileSettings,
+                effectsOnHit = a.effectsOnHit != null ? new List<StatusEffect>(a.effectsOnHit) : new List<StatusEffect>(),
+                zoneData = a.zoneData,
+                zoneSticky = a.zoneSticky,
+                excludeCasterFromZone = a.excludeCasterFromZone,
+                applicationMode = a.applicationMode
+            });
+        }
+        return clones;
+    }
+
+    static int GetModelTargetCount(int maxTargets)
+    {
+        if (maxTargets == int.MaxValue) return 100;
+        return Mathf.Clamp(maxTargets, 0, 100);
     }
 
     float RandomLogMultiplier(System.Random random, float min, float max)
@@ -326,11 +502,25 @@ public class BalanceSimulationRunner : MonoBehaviour
     {
         isRunning = true;
         results.Clear();
+        _stallBaselineTimeByOrientation[0] = _stallBaselineTimeByOrientation[1] = -1f;
+        _stallBaselineReachedByOrientation[0] = _stallBaselineReachedByOrientation[1] = false;
         AutoWireReferences();
 
         if (anchorUnit == null || alliedSpawner == null || enemySpawner == null)
         {
             Debug.LogError("[BalanceSim] Missing AnchorUnit, AlliedSpawner, or EnemySpawner!");
+            isRunning = false;
+            yield break;
+        }
+        if (runStallTrials && stallWaveIntervalSeconds * (Mathf.Max(1, stallIncomingAnchorCount) - 1) >= stallTrialDurationSeconds)
+        {
+            Debug.LogError("[BalanceSim] Stall wave schedule extends past the trial horizon. Reduce wave count/interval or increase trial duration.", this);
+            isRunning = false;
+            yield break;
+        }
+        if (runStallTrials && Mathf.Abs(alliedSpawner.transform.position.x - enemySpawner.transform.position.x) < 0.1f)
+        {
+            Debug.LogError("[BalanceSim] Stall trials require Allied and Enemy spawners to have different X positions so the goal distance is defined.");
             isRunning = false;
             yield break;
         }
@@ -364,6 +554,18 @@ public class BalanceSimulationRunner : MonoBehaviour
         float anchorKBDPS = Mathf.Max(anchorProfile.KBD * anchorFreq, 0.01f);
         float anchorKBH = Mathf.Max(anchorProfile.KBH, 0.1f);
         float anchorHP = Mathf.Max(anchorProfile.HP, 0.1f);
+        float anchorTargets = Mathf.Max(1f, GetModelTargetCount(anchorProfile.MaxTargets));
+        int holdoutStride = Mathf.Max(3, syntheticHoldoutStride);
+        objectiveTrainingSampleCount = 0;
+        objectiveSyntheticHoldoutCount = 0;
+        foreach (ScriptableStats unit in tempClonesToDestroy)
+        {
+            int index = tempClonesToDestroy.IndexOf(unit);
+            if (useSyntheticHoldout && index % holdoutStride == 0) objectiveSyntheticHoldoutCount++;
+            else objectiveTrainingSampleCount++;
+        }
+        if (!includeSyntheticTrials || objectiveTrainingSampleCount < 8)
+            Debug.LogWarning("[BalanceSim] Fewer than 8 objective TRAINING synthetic profiles. Increase synthetic count to 40-60+ for more stable estimates.", this);
 
         anchorMirrorBaselineScore = 1f;
         int orientationCount = testBothOrientations ? 2 : 1;
@@ -374,6 +576,7 @@ public class BalanceSimulationRunner : MonoBehaviour
             ScriptableStats candidate = testPool[i];
             _trialRandom = new System.Random(trialJitterSeed);
             List<TrialSample> samples = new List<TrialSample>();
+            List<StallTrialSample> stallSamples = new List<StallTrialSample>();
 
             int repeatsForThisUnit = (i == 0 && candidate == anchorUnit) ? Mathf.Max(3, baseRepeats) : baseRepeats;
 
@@ -387,10 +590,17 @@ public class BalanceSimulationRunner : MonoBehaviour
                     TrialSample sample = default;
                     yield return StartCoroutine(RunSingleTrial(candidate, orientation == 1, result => sample = result));
                     samples.Add(sample);
+                    if (runStallTrials)
+                    {
+                        StallTrialSample stallSample = default;
+                        yield return StartCoroutine(RunSingleStallTrial(candidate, orientation == 1, result => stallSample = result));
+                        stallSamples.Add(stallSample);
+                    }
                 }
             }
 
             float avgTerritory = AverageSamples(samples, x => x.averageTerritoryShiftMeters);
+            float avgFixedHorizonGroundProgress = AverageSamples(samples, x => x.fixedHorizonGroundProgressMeters);
             float avgFinalTerritory = AverageSamples(samples, x => x.finalTerritoryShiftMeters);
             float avgCandidateAdvance = AverageSamples(samples, x => x.candidateAdvanceMeters);
             float avgOpponentAdvance = AverageSamples(samples, x => x.opponentAdvanceMeters);
@@ -415,12 +625,37 @@ public class BalanceSimulationRunner : MonoBehaviour
             float range = GetTrueStoppingRange(candidate);
             float kbdps = profile.KBD * freq;
             float utilityBonus = PowerMath.GetUtilityPower(candidate);
-
+            float maxTargetsRatio = GetModelTargetCount(profile.MaxTargets) / anchorTargets;
             float enduranceBonus = 1f + (Mathf.Clamp01(avgRemainingHpRatio) * 0.50f);
             float combatAnchorEquivalents = (avgDamageDealt / anchorHP) * enduranceBonus;
             float groundClaimedBonus = Mathf.Max(0f, avgCandidateAdvance) * (territoryGroundWeightPer10Meters / 10f);
 
             float rawPushPowerScore = Mathf.Max(0.05f, combatAnchorEquivalents + groundClaimedBonus);
+            float combatEffectivenessScore = Mathf.Max(0.05f, combatAnchorEquivalents);
+            // Objective score: positive forward progress integrated over the fixed configured trial horizon.
+            // Dead units contribute zero afterward. This avoids rewarding short-lived units for short trials.
+            float groundEffectivenessScore = Mathf.Max(0f, avgFixedHorizonGroundProgress);
+            float stallTimeEquivalent = stallSamples.Count > 0 ? AverageStallSamples(stallSamples, x => x.timeEquivalentSeconds) : 0f;
+            float stallBaselineTimeEquivalent = stallSamples.Count > 0 ? AverageStallSamples(stallSamples, x => x.baselineTimeEquivalentSeconds) : 0f;
+            float stallTimeToGoal = stallSamples.Count > 0 ? AverageReachedStallTime(stallSamples) : -1f;
+            float stallGoalDistance = stallSamples.Count > 0 ? AverageStallSamples(stallSamples, x => x.goalDistanceMeters) : 0f;
+            float stallGoalX = stallSamples.Count > 0 ? AverageStallSamples(stallSamples, x => x.goalX) : 0f;
+            bool stallGoalReached = stallSamples.Count > 0 && CountStallSamples(stallSamples, x => x.goalReached) > 0;
+            bool stallAttackersEliminated = stallSamples.Count > 0 && CountStallSamples(stallSamples, x => x.attackersEliminated) > 0;
+            float stallGoalReachRate = stallSamples.Count > 0 ? CountStallSamples(stallSamples, x => x.goalReached) / (float)stallSamples.Count : 0f;
+            float stallAttackerEliminationRate = stallSamples.Count > 0 ? CountStallSamples(stallSamples, x => x.attackersEliminated) / (float)stallSamples.Count : 0f;
+            float stallIncomeGenerated = stallTimeEquivalent * stallIncomePerSecond;
+            float stallNetValue = runStallTrials ? stallIncomeGenerated - candidate._spawnCost : 0f;
+            float stallAdditionalDelay = runStallTrials ? stallTimeEquivalent - stallBaselineTimeEquivalent : 0f;
+            float stallIncrementalNetValue = runStallTrials ? stallAdditionalDelay * stallIncomePerSecond - candidate._spawnCost : 0f;
+            // Break-even G = cost/delay. -1 = no finite nonnegative income rate makes this investment worthwhile.
+            // If the defended trial never breached the goal, its reported delay is only a lower bound,
+            // so its calculated break-even income rate is an upper bound.
+            float stallBreakEven = !runStallTrials ? -1f :
+                stallAdditionalDelay > 0.0001f ? candidate._spawnCost / stallAdditionalDelay : -1f;
+            bool stallCensored = stallSamples.Count > 0 && CountStallSamples(stallSamples, x => x.resultCensored) > 0;
+            bool baselineCensored = stallSamples.Count > 0 && CountStallSamples(stallSamples, x => !x.baselineReached) > 0;
+            bool stallBreakEvenUpperBound = stallCensored && !baselineCensored && stallAdditionalDelay > 0.0001f;
 
             if (i == 0 && candidate == anchorUnit)
                 anchorMirrorBaselineScore = Mathf.Max(rawPushPowerScore, 0.05f);
@@ -433,6 +668,8 @@ public class BalanceSimulationRunner : MonoBehaviour
                 unitName = candidate.name,
                 clanName = isTempClone ? "SyntheticTraining" : FindClanNameForUnit(candidate),
                 isSynthetic = isTempClone,
+                objectiveTrainingProfile = isTempClone && (!useSyntheticHoldout || tempClonesToDestroy.IndexOf(candidate) % holdoutStride != 0),
+                objectiveHoldoutProfile = isTempClone && useSyntheticHoldout && tempClonesToDestroy.IndexOf(candidate) % holdoutStride == 0,
                 statsAsset = isTempClone ? null : candidate,
                 spawnCost = candidate._spawnCost,
                 rawHP = profile.HP,
@@ -453,6 +690,29 @@ public class BalanceSimulationRunner : MonoBehaviour
                 moveRatio = profile.Move / anchorMove,
                 kbdRatio = bufferedKbdRatio,
                 kbhRatio = profile.KBH / anchorKBH,
+                maxTargetsRatio = maxTargetsRatio,
+                combatEffectivenessScore = combatEffectivenessScore,
+                groundEffectivenessScore = groundEffectivenessScore,
+                stallTimeToGoalSeconds = stallTimeToGoal,
+                stallTimeEquivalentSeconds = stallTimeEquivalent,
+                stallBaselineTimeEquivalentSeconds = stallBaselineTimeEquivalent,
+                stallGoalReached = stallGoalReached,
+                stallAttackersEliminated = stallAttackersEliminated,
+                stallGoalReachRate = stallGoalReachRate,
+                stallAttackerEliminationRate = stallAttackerEliminationRate,
+                stallIncomeGenerated = stallIncomeGenerated,
+                stallNetValue = stallNetValue,
+                stallIncrementalNetValue = stallIncrementalNetValue,
+                stallAdditionalDelaySeconds = stallAdditionalDelay,
+                stallBreakEvenIncomePerSecond = stallBreakEven,
+                stallBreakEvenIsUpperBound = stallBreakEvenUpperBound,
+                stallResultCensored = stallCensored,
+                goalDistanceMeters = runStallTrials ? stallGoalDistance : AverageSamples(samples, x => x.goalDistanceMeters),
+                goalX = runStallTrials ? stallGoalX : AverageSamples(samples, x => x.goalX),
+                timeTo25PercentGoalSeconds = AverageReachedTime(samples, x => x.timeTo25PercentGoalSeconds),
+                timeTo50PercentGoalSeconds = AverageReachedTime(samples, x => x.timeTo50PercentGoalSeconds),
+                timeTo75PercentGoalSeconds = AverageReachedTime(samples, x => x.timeTo75PercentGoalSeconds),
+                timeToGoalSeconds = AverageReachedTime(samples, x => x.timeToGoalSeconds),
                 anchorsKilledEquivalent = combatAnchorEquivalents,
                 timeSurvived = avgSurvival,
                 normalizedLanePush = avgFinalTerritory,
@@ -460,6 +720,7 @@ public class BalanceSimulationRunner : MonoBehaviour
                 scaledCalculatedPower = (normalizedPowerRatio * anchorCostScale) + utilityBonus,
                 formulaPredictedPower = 0f,
                 averageTerritoryShiftMeters = avgTerritory,
+                fixedHorizonGroundProgressMeters = avgFixedHorizonGroundProgress,
                 finalTerritoryShiftMeters = avgFinalTerritory,
                 averageCandidateAdvanceMeters = avgCandidateAdvance,
                 averageOpponentAdvanceMeters = avgOpponentAdvance,
@@ -479,6 +740,34 @@ public class BalanceSimulationRunner : MonoBehaviour
         foreach (ScriptableStats clone in tempClonesToDestroy) if (clone != null) Destroy(clone);
 
         SolveCobbDouglasRegression();
+        combatElasticities = FitObjectiveElasticities(r => r.combatEffectivenessScore, "combat", out combatRawMovementCoefficient);
+        groundElasticities = FitObjectiveElasticities(r => 1f + r.groundEffectivenessScore, "ground forward progress (shifted)", out groundRawMovementCoefficient);
+        // Learn extra delay independently of income rate and spawn cost. Preserve negative net values
+        // in the CSV, but the positive Cobb-Douglas response models 1 + nonnegative extra seconds.
+        stallElasticities = runStallTrials
+            ? FitObjectiveElasticities(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), "stall extra delay (shifted)", out stallRawMovementCoefficient)
+            : default;
+        combatValidationRSquared = CalculateObjectiveValidationRSquared(r => r.combatEffectivenessScore, combatElasticities, false);
+        groundValidationRSquared = CalculateObjectiveValidationRSquared(r => 1f + r.groundEffectivenessScore, groundElasticities, false);
+        stallValidationRSquared = runStallTrials
+            ? CalculateObjectiveValidationRSquared(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), stallElasticities, false)
+            : 0f;
+        combatSyntheticHoldoutRSquared = CalculateObjectiveValidationRSquared(r => r.combatEffectivenessScore, combatElasticities, true);
+        groundSyntheticHoldoutRSquared = CalculateObjectiveValidationRSquared(r => 1f + r.groundEffectivenessScore, groundElasticities, true);
+        stallSyntheticHoldoutRSquared = runStallTrials
+            ? CalculateObjectiveValidationRSquared(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), stallElasticities, true)
+            : 0f;
+#if UNITY_EDITOR
+        if (balanceConfig != null && (saveFittedModelsToBalanceConfig || autoUpdateScriptableStats))
+        {
+            balanceConfig.combatElasticities = combatElasticities;
+            balanceConfig.groundElasticities = groundElasticities;
+            balanceConfig.stallElasticities = stallElasticities;
+            balanceConfig.stallIncomePerSecond = stallIncomePerSecond;
+            EditorUtility.SetDirty(balanceConfig);
+            AssetDatabase.SaveAssets();
+        }
+#endif
 
         for (int i = 0; i < results.Count; i++)
         {
@@ -489,14 +778,20 @@ public class BalanceSimulationRunner : MonoBehaviour
                 * Mathf.Pow(Mathf.Max(r.rangeRatio, 0.05f), elasticities.e_Range)
                 * Mathf.Pow(Mathf.Max(r.moveRatio, 0.05f), elasticities.e_MoveSpeed)
                 * Mathf.Pow(Mathf.Max(r.kbdRatio, 0.25f), elasticities.e_KBD)
-                * Mathf.Pow(Mathf.Max(r.kbhRatio, 0.05f), elasticities.e_KBH);
+                * Mathf.Pow(Mathf.Max(r.kbhRatio, 0.05f), elasticities.e_KBH); // No 1v1 AOE coefficient.
             r.formulaPredictedPower = (predRatio * anchorCostScale) + r.utilityPower;
+            r.combatPredictedEffectiveness = PredictObjective(combatElasticities, r);
+            r.groundPredictedEffectiveness = Mathf.Max(0f, PredictObjective(groundElasticities, r) - 1f);
+            r.stallPredictedAdditionalDelaySeconds = runStallTrials ? Mathf.Max(0f, PredictObjective(stallElasticities, r) - 1f) : 0f;
+            r.stallPredictedIncome = runStallTrials
+                ? (r.stallBaselineTimeEquivalentSeconds + r.stallPredictedAdditionalDelaySeconds) * stallIncomePerSecond
+                : 0f;
             results[i] = r;
         }
 
         CalculateHeldOutValidationRSquared();
         if (autoUpdateScriptableStats) UpdateAllScriptableStatsAndClans();
-        currentStatus = $"Done in {realTimeElapsedSeconds:F1}s real time! (Synthetic R² = {elasticities.rSquared:F3}, Real Roster Validation R² = {validationRSquared:F3})";
+        currentStatus = $"Done in {realTimeElapsedSeconds:F1}s real time! Synthetic-fit Combat R²={combatElasticities.rSquared:F3}, Ground={groundElasticities.rSquared:F3}, Stall={stallElasticities.rSquared:F3}; independent real-roster Combat={combatValidationRSquared:F3}, Ground={groundValidationRSquared:F3}, Stall={stallValidationRSquared:F3}. Legacy composite R²={elasticities.rSquared:F3}.";
         Debug.Log($"<b>[BalanceSim] {currentStatus}</b>");
         isRunning = false;
     }
@@ -579,8 +874,27 @@ public class BalanceSimulationRunner : MonoBehaviour
         csv.AppendLine($"Max Anchors Per Trial,{maxAnchorsPerTrial}");
         csv.AppendLine($"Territory Ground Weight Per 10m,{territoryGroundWeightPer10Meters.ToString("F2", inv)}");
         csv.AppendLine($"Simulation Time Scale,{simulationTimeScale.ToString("F2", inv)}");
+        csv.AppendLine($"Fixed Delta Time,{Time.fixedDeltaTime.ToString("F5", inv)}");
+        csv.AppendLine($"Stall Trials Enabled,{runStallTrials}");
+        csv.AppendLine($"Stall Income Per Second,{stallIncomePerSecond.ToString("F3", inv)}");
+        csv.AppendLine($"Stall Trial Duration,{stallTrialDurationSeconds.ToString("F2", inv)}");
+        csv.AppendLine($"Stall Incoming Anchor Count,{stallIncomingAnchorCount}");
+        csv.AppendLine($"Stall Wave Interval Seconds,{stallWaveIntervalSeconds.ToString("F3", inv)}");
+        csv.AppendLine("Stall Primary Score,Incremental Net Value = (defended time equivalent - no-defender arrival time) * income rate - unit cost");
+        csv.AppendLine("Stall Break Even Rate,unit cost / additional delay (upper bound if defender prevents breach through horizon)");
+        csv.AppendLine("Ground Objective Score,clamped forward progress integrated over fixed trial horizon; no credit after death; real movement continues after last gauntlet wave");
+        csv.AppendLine("Ground Regression Target,log(1 + ground objective meters) to include zero-progress trials");
+        csv.AppendLine("Individual MaxTargets Regression,Disabled (AOE requires multiple enemies)");
+        csv.AppendLine($"Stall Goal Tolerance,{stallGoalTolerance.ToString("F3", inv)}");
+        csv.AppendLine("Objective Validation Method,Fit only designated synthetic training profiles; evaluate real roster and withheld synthetic profiles separately");
+        csv.AppendLine($"Objective Synthetic Train Profiles,{objectiveTrainingSampleCount}");
+        csv.AppendLine($"Objective Withheld Synthetic Profiles,{objectiveSyntheticHoldoutCount}");
+        csv.AppendLine($"Synthetic Holdout Stride,{syntheticHoldoutStride}");
+        csv.AppendLine($"Raw Combat Move Coefficient,{combatRawMovementCoefficient.ToString("F6", inv)}");
+        csv.AppendLine($"Raw Ground Move Coefficient,{groundRawMovementCoefficient.ToString("F6", inv)}");
+        csv.AppendLine($"Raw Stall Move Coefficient,{stallRawMovementCoefficient.ToString("F6", inv)}");
         csv.AppendLine();
-        csv.AppendLine("=== MODEL ELASTICITIES ===");
+        csv.AppendLine("=== LEGACY COMPOSITE MODEL ELASTICITIES ===");
         csv.AppendLine("Parameter,Value");
         csv.AppendLine($"Scale Constant,{elasticities.scaleConstant.ToString("F6", inv)}");
         csv.AppendLine($"e_Health,{elasticities.e_Health.ToString("F6", inv)}");
@@ -589,14 +903,25 @@ public class BalanceSimulationRunner : MonoBehaviour
         csv.AppendLine($"e_MoveSpeed,{elasticities.e_MoveSpeed.ToString("F6", inv)}");
         csv.AppendLine($"e_KBD,{elasticities.e_KBD.ToString("F6", inv)}");
         csv.AppendLine($"e_KBH,{elasticities.e_KBH.ToString("F6", inv)}");
+        csv.AppendLine($"e_MaxTargets,{elasticities.e_MaxTargets.ToString("F6", inv)}");
+        AppendElasticitiesCsv(csv, "COMBAT", combatElasticities, inv);
+        AppendElasticitiesCsv(csv, "GROUND", groundElasticities, inv);
+        AppendElasticitiesCsv(csv, "STALL_ADDITIONAL_DELAY_SHIFTED", stallElasticities, inv);
+        csv.AppendLine($"Combat Held-Out R-Squared,{combatValidationRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Ground Held-Out R-Squared,{groundValidationRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Stall Held-Out R-Squared,{stallValidationRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Combat Synthetic Holdout R-Squared,{combatSyntheticHoldoutRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Ground Synthetic Holdout R-Squared,{groundSyntheticHoldoutRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Stall Synthetic Holdout R-Squared,{stallSyntheticHoldoutRSquared.ToString("F6", inv)}");
+        csv.AppendLine("Objective R2 Scale,Log of positive regression target; -999 means undefined or insufficient independent data; other negative R2 means poor fit");
         csv.AppendLine($"Synthetic Training R-Squared,{elasticities.rSquared.ToString("F6", inv)}");
         csv.AppendLine($"Held-Out Real Roster R-Squared (Anchor Excluded),{validationRSquared.ToString("F6", inv)}");
         csv.AppendLine();
         csv.AppendLine("=== UNIT RESULTS ===");
-        csv.AppendLine("Clan,Unit,IsSynthetic,SpawnCost,HP,Attack,CycleSeconds,DPS,StoppingRange,MoveSpeed,KBD,KBDPS,KBH,MaxTargets,UtilityPower,AverageTerritoryShiftM,TerminalTerritoryShiftM,AverageCandidateAdvanceM,AverageOpponentAdvanceM,SurvivalSeconds,OpponentSurvivalSeconds,DamageDealt,DamageReceived,CandidateDeathRate,OpponentDeathRate,EmpiricalTerritoryPower,FormulaPredictedPower,FormulaError,ValueDiscrepancy,NormalizedTerminalTerritoryScore");
+        csv.AppendLine("Clan,Unit,IsSynthetic,SpawnCost,HP,Attack,CycleSeconds,DPS,StoppingRange,MoveSpeed,KBD,KBDPS,KBH,MaxTargets,MaxTargetsRatio,UtilityPower,AverageTerritoryShiftM,TerminalTerritoryShiftM,AverageCandidateAdvanceM,AverageOpponentAdvanceM,GoalDistanceM,GoalX,TimeTo25Pct,TimeTo50Pct,TimeTo75Pct,TimeToGoal,SurvivalSeconds,OpponentSurvivalSeconds,DamageDealt,DamageReceived,CandidateDeathRate,OpponentDeathRate,CombatEffectiveness,CombatPredicted,GroundEffectiveness,GroundPredicted,StallGoalReached,StallGoalReachRate,StallAttackersEliminated,StallAttackerEliminationRate,StallTimeToGoal,StallTimeEquivalent,StallBaselineTimeEquivalent,StallIncomeGenerated,StallNetValue,StallIncrementalNetValue,StallPredictedIncome,EmpiricalTerritoryPower,FormulaPredictedPower,FormulaError,ValueDiscrepancy,NormalizedTerminalTerritoryScore,FixedHorizonGroundProgressM,StallAdditionalDelaySeconds,StallBreakEvenIncomePerSecond,StallBreakEvenIsUpperBound,StallCensored,StallPredictedAdditionalDelaySeconds,ObjectiveTrainingProfile,ObjectiveHoldoutProfile");
         foreach (TrialResult r in results)
         {
-            csv.AppendLine($"\"{r.clanName}\",\"{r.unitName}\",{r.isSynthetic},{r.spawnCost},{r.rawHP.ToString("F2",inv)},{r.rawAtk.ToString("F2",inv)},{r.rawCycleSec.ToString("F3",inv)},{r.rawDPS.ToString("F2",inv)},{r.rawRange.ToString("F2",inv)},{r.rawMove.ToString("F2",inv)},{r.rawKBD.ToString("F2",inv)},{r.rawKBDPS.ToString("F2",inv)},{r.rawKBH.ToString("F2",inv)},{r.maxTargets},{r.utilityPower.ToString("F2",inv)},{r.averageTerritoryShiftMeters.ToString("F3",inv)},{r.finalTerritoryShiftMeters.ToString("F3",inv)},{r.averageCandidateAdvanceMeters.ToString("F3",inv)},{r.averageOpponentAdvanceMeters.ToString("F3",inv)},{r.timeSurvived.ToString("F2",inv)},{r.averageOpponentSurvivalSeconds.ToString("F2",inv)},{r.averageDamageDealt.ToString("F2",inv)},{r.averageDamageReceived.ToString("F2",inv)},{r.candidateDeathRate.ToString("F3",inv)},{r.opponentDeathRate.ToString("F3",inv)},{r.scaledCalculatedPower.ToString("F2",inv)},{r.formulaPredictedPower.ToString("F2",inv)},{(r.formulaPredictedPower-r.scaledCalculatedPower).ToString("F2",inv)},{(r.scaledCalculatedPower-r.spawnCost).ToString("F2",inv)},{r.compositePowerScore.ToString("F3",inv)}");
+            csv.AppendLine($"\"{r.clanName}\",\"{r.unitName}\",{r.isSynthetic},{r.spawnCost},{r.rawHP.ToString("F2",inv)},{r.rawAtk.ToString("F2",inv)},{r.rawCycleSec.ToString("F3",inv)},{r.rawDPS.ToString("F2",inv)},{r.rawRange.ToString("F2",inv)},{r.rawMove.ToString("F2",inv)},{r.rawKBD.ToString("F2",inv)},{r.rawKBDPS.ToString("F2",inv)},{r.rawKBH.ToString("F2",inv)},{r.maxTargets},{r.maxTargetsRatio.ToString("F3",inv)},{r.utilityPower.ToString("F2",inv)},{r.averageTerritoryShiftMeters.ToString("F3",inv)},{r.finalTerritoryShiftMeters.ToString("F3",inv)},{r.averageCandidateAdvanceMeters.ToString("F3",inv)},{r.averageOpponentAdvanceMeters.ToString("F3",inv)},{r.goalDistanceMeters.ToString("F3",inv)},{r.goalX.ToString("F3",inv)},{r.timeTo25PercentGoalSeconds.ToString("F3",inv)},{r.timeTo50PercentGoalSeconds.ToString("F3",inv)},{r.timeTo75PercentGoalSeconds.ToString("F3",inv)},{r.timeToGoalSeconds.ToString("F3",inv)},{r.timeSurvived.ToString("F2",inv)},{r.averageOpponentSurvivalSeconds.ToString("F2",inv)},{r.averageDamageDealt.ToString("F2",inv)},{r.averageDamageReceived.ToString("F2",inv)},{r.candidateDeathRate.ToString("F3",inv)},{r.opponentDeathRate.ToString("F3",inv)},{r.combatEffectivenessScore.ToString("F4",inv)},{r.combatPredictedEffectiveness.ToString("F4",inv)},{r.groundEffectivenessScore.ToString("F4",inv)},{r.groundPredictedEffectiveness.ToString("F4",inv)},{r.stallGoalReached},{r.stallGoalReachRate.ToString("F3",inv)},{r.stallAttackersEliminated},{r.stallAttackerEliminationRate.ToString("F3",inv)},{r.stallTimeToGoalSeconds.ToString("F3",inv)},{r.stallTimeEquivalentSeconds.ToString("F3",inv)},{r.stallBaselineTimeEquivalentSeconds.ToString("F3",inv)},{r.stallIncomeGenerated.ToString("F3",inv)},{r.stallNetValue.ToString("F3",inv)},{r.stallIncrementalNetValue.ToString("F3",inv)},{r.stallPredictedIncome.ToString("F3",inv)},{r.scaledCalculatedPower.ToString("F2",inv)},{r.formulaPredictedPower.ToString("F2",inv)},{(r.formulaPredictedPower-r.scaledCalculatedPower).ToString("F2",inv)},{(r.scaledCalculatedPower-r.spawnCost).ToString("F2",inv)},{r.compositePowerScore.ToString("F3",inv)},{r.fixedHorizonGroundProgressMeters.ToString("F3",inv)},{r.stallAdditionalDelaySeconds.ToString("F3",inv)},{r.stallBreakEvenIncomePerSecond.ToString("F3",inv)},{r.stallBreakEvenIsUpperBound},{r.stallResultCensored},{r.stallPredictedAdditionalDelaySeconds.ToString("F3",inv)},{r.objectiveTrainingProfile},{r.objectiveHoldoutProfile}");
         }
 
         string safeFileName = string.IsNullOrWhiteSpace(diagnosticCsvFileName) ? "BalanceSimulationDiagnostics.csv" : diagnosticCsvFileName;
@@ -762,6 +1087,284 @@ public class BalanceSimulationRunner : MonoBehaviour
         Debug.Log($"<b>[BalanceSim] Updated & Saved {updatedCount} ScriptableStats using Cobb-Douglas Elasticities!</b>");
     }
 
+
+    IEnumerator RunSingleStallTrial(ScriptableStats defender, bool reverseSides, System.Action<StallTrialSample> onComplete)
+    {
+        StallTrialSample result = new StallTrialSample
+        {
+            goalDistanceMeters = Mathf.Abs(alliedSpawner.transform.position.x - enemySpawner.transform.position.x),
+            goalX = (reverseSides ? alliedSpawner : enemySpawner).transform.position.x
+        };
+        int orientationIndex = reverseSides ? 1 : 0;
+        float baselineTime = _stallBaselineTimeByOrientation[orientationIndex];
+        bool baselineReached = _stallBaselineReachedByOrientation[orientationIndex];
+        if (baselineTime < 0f)
+        {
+            yield return StartCoroutine(RunStallSegment(null, reverseSides, (t, reached, eliminated) =>
+            {
+                baselineTime = reached ? t : stallTrialDurationSeconds;
+                baselineReached = reached;
+            }));
+            _stallBaselineTimeByOrientation[orientationIndex] = baselineTime;
+            _stallBaselineReachedByOrientation[orientationIndex] = baselineReached;
+        }
+        if (!baselineReached)
+        {
+            Debug.LogWarning("[BalanceSim] Stall baseline did not reach the goal. Increase duration or adjust attacker path; break-even results cannot be considered valid.", this);
+        }
+        bool goalReached = false;
+        bool attackersEliminated = false;
+        float defendedTime = 0f;
+        yield return StartCoroutine(RunStallSegment(defender, reverseSides, (t, reached, eliminated) =>
+        {
+            defendedTime = t;
+            goalReached = reached;
+            attackersEliminated = eliminated;
+        }));
+        result.timeToGoalSeconds = goalReached ? defendedTime : -1f;
+        result.timeEquivalentSeconds = goalReached ? defendedTime : stallTrialDurationSeconds;
+        result.baselineTimeEquivalentSeconds = baselineTime;
+        result.goalReached = goalReached;
+        result.attackersEliminated = attackersEliminated;
+        result.resultCensored = !goalReached;
+        result.baselineReached = baselineReached;
+        onComplete?.Invoke(result);
+    }
+
+    IEnumerator RunStallSegment(ScriptableStats defender, bool reverseSides, System.Action<float, bool, bool> completed)
+    {
+        bool reached = false;
+        bool eliminated = false;
+        float elapsed = 0f;
+        CleanupTrialObjects();
+        yield return new WaitForFixedUpdate();
+        SpawnObjects defenderSpawner = reverseSides ? alliedSpawner : enemySpawner;
+        SpawnObjects attackerSpawner = reverseSides ? enemySpawner : alliedSpawner;
+        float forward = Mathf.Sign(defenderSpawner.transform.position.x - attackerSpawner.transform.position.x);
+        if (forward == 0f) forward = reverseSides ? -1f : 1f;
+        float goalDistance = Mathf.Abs(defenderSpawner.transform.position.x - attackerSpawner.transform.position.x);
+
+        if (defender != null)
+        {
+            GameObject defenderGo = defenderSpawner.SpawnCPU(defender);
+            if (defenderGo == null)
+            {
+                Debug.LogError("[BalanceSim] Stall defender spawn failed.", this);
+                CleanupTrialObjects(); completed?.Invoke(0f, false, false); yield break;
+            }
+            _activeSpawnedObjects.Add(defenderGo);
+            defenderGo.transform.position = defenderSpawner.transform.position;
+            FaceToward(defenderGo, -forward);
+        }
+
+        int count = Mathf.Max(1, stallIncomingAnchorCount);
+        float interval = Mathf.Max(0f, stallWaveIntervalSeconds);
+        List<GameObject> attackers = new List<GameObject>(count);
+        List<Stats> attackerStats = new List<Stats>(count);
+        int spawned = 0;
+
+        // Same deterministic schedule in the baseline and defended trials. Keep the scene alive
+        // between waves, even when the defender has eliminated all currently active attackers.
+        while (elapsed < stallTrialDurationSeconds)
+        {
+            while (spawned < count && elapsed + 0.0001f >= spawned * interval)
+            {
+                GameObject attacker = attackerSpawner.SpawnCPU(anchorUnit);
+                if (attacker == null)
+                {
+                    Debug.LogError("[BalanceSim] Stall attacker spawn failed.", this);
+                    CleanupTrialObjects(); completed?.Invoke(0f, false, false); yield break;
+                }
+                _activeSpawnedObjects.Add(attacker);
+                Vector3 pos = attackerSpawner.transform.position;
+                pos.y += (spawned % 2 == 0 ? 1f : -1f) * ((spawned + 1) / 2) * stallIncomingSpacing;
+                attacker.transform.position = pos;
+                FaceToward(attacker, forward);
+                attackers.Add(attacker);
+                Stats stats = attacker.GetComponent<Stats>();
+                if (stats == null)
+                {
+                    Debug.LogError("[BalanceSim] Stall attacker lacks Stats.", this);
+                    CleanupTrialObjects(); completed?.Invoke(0f, false, false); yield break;
+                }
+                attackerStats.Add(stats);
+                spawned++;
+                Physics2D.SyncTransforms();
+            }
+            yield return new WaitForFixedUpdate();
+            elapsed += Time.fixedDeltaTime;
+            bool anyAlive = false;
+            for (int i = 0; i < attackers.Count; i++)
+            {
+                GameObject go = attackers[i]; Stats stats = attackerStats[i];
+                if (go == null || stats == null || stats._IsDead || stats._CurrentHealth <= 0f) continue;
+                anyAlive = true;
+                float progress = (go.transform.position.x - attackerSpawner.transform.position.x) * forward;
+                if (progress >= goalDistance - stallGoalTolerance)
+                {
+                    reached = true;
+                    break;
+                }
+            }
+            if (reached) break;
+            if (spawned >= count && !anyAlive)
+            {
+                eliminated = true;
+                break;
+            }
+        }
+        CleanupTrialObjects();
+        completed?.Invoke(elapsed, reached, eliminated);
+    }
+
+    static void FaceToward(GameObject go, float directionSign)
+    {
+        if (go == null) return;
+        if (go.transform.right.x * directionSign < 0f)
+            go.transform.rotation = Quaternion.Euler(0f, 180f, 0f) * go.transform.rotation;
+    }
+
+    float AverageStallSamples(List<StallTrialSample> samples, System.Func<StallTrialSample, float> selector)
+    {
+        if (samples == null || samples.Count == 0) return 0f;
+        float sum = 0f;
+        foreach (StallTrialSample sample in samples) sum += selector(sample);
+        return sum / samples.Count;
+    }
+
+    int CountStallSamples(List<StallTrialSample> samples, System.Func<StallTrialSample, bool> selector)
+    {
+        int count = 0;
+        if (samples != null) foreach (StallTrialSample sample in samples) if (selector(sample)) count++;
+        return count;
+    }
+
+    float AverageReachedStallTime(List<StallTrialSample> samples)
+    {
+        float sum = 0f; int count = 0;
+        if (samples != null) foreach (StallTrialSample sample in samples) if (sample.goalReached) { sum += sample.timeToGoalSeconds; count++; }
+        return count > 0 ? sum / count : -1f;
+    }
+
+    float AverageReachedTime(List<TrialSample> samples, System.Func<TrialSample, float> selector)
+    {
+        float sum = 0f; int count = 0;
+        if (samples != null) foreach (TrialSample sample in samples) { float t = selector(sample); if (t >= 0f) { sum += t; count++; } }
+        return count > 0 ? sum / count : -1f;
+    }
+
+    CobbDouglasElasticities FitObjectiveElasticities(System.Func<TrialResult, float> scoreSelector, string label, out float rawMovementCoefficient)
+    {
+        rawMovementCoefficient = 0f;
+        var training = new List<TrialResult>();
+        foreach (TrialResult r in results)
+            if (r.objectiveTrainingProfile && scoreSelector(r) > 0.05f) training.Add(r);
+        const int p = 7;
+        if (training.Count < p)
+        {
+            Debug.LogWarning("[BalanceSim] Not enough positive samples to fit " + label + " model (" + training.Count + "/" + p + ").");
+            return default;
+        }
+        double[,] x = new double[training.Count, p];
+        double[] y = new double[training.Count];
+        for (int i = 0; i < training.Count; i++)
+        {
+            TrialResult r = training[i];
+            x[i, 0] = 1.0;
+            x[i, 1] = System.Math.Log(System.Math.Max(r.hpRatio, 0.05f));
+            x[i, 2] = System.Math.Log(System.Math.Max(r.dpsRatio, 0.05f));
+            x[i, 3] = System.Math.Log(System.Math.Max(r.rangeRatio, 0.05f));
+            x[i, 4] = System.Math.Log(System.Math.Max(r.moveRatio, 0.05f));
+            x[i, 5] = System.Math.Log(System.Math.Max(r.kbdRatio, 0.05f));
+            x[i, 6] = System.Math.Log(System.Math.Max(r.kbhRatio, 0.05f));
+            y[i] = System.Math.Log(System.Math.Max(scoreSelector(r), 0.05f));
+        }
+        double[,] xtx = new double[p, p]; double[] xty = new double[p];
+        for (int j = 0; j < p; j++)
+        {
+            for (int k = 0; k < p; k++)
+            {
+                double sum = 0d;
+                for (int i = 0; i < training.Count; i++) sum += x[i, j] * x[i, k];
+                if (j == k && j > 0) sum += 0.15d;
+                xtx[j, k] = sum;
+            }
+            for (int i = 0; i < training.Count; i++) xty[j] += x[i, j] * y[i];
+        }
+        double[] beta = GaussianElimination(xtx, xty, p);
+        rawMovementCoefficient = (float)beta[4];
+        float[] exponents = new float[p - 1];
+        // Permit negative observed contributions instead of forcing every stat to look beneficial.
+        // The raw coefficient is also exported so boundary effects remain visible.
+        for (int j = 1; j < p; j++) exponents[j - 1] = Mathf.Clamp((float)beta[j], -2.5f, 2.5f);
+        CobbDouglasElasticities model = new CobbDouglasElasticities
+        {
+            scaleConstant = Mathf.Clamp(Mathf.Exp((float)beta[0]), 0.01f, 1000f),
+            e_Health = exponents[0], e_DPS = exponents[1], e_Range = exponents[2],
+            e_MoveSpeed = exponents[3], e_KBD = exponents[4], e_KBH = exponents[5],
+            e_MaxTargets = 0f
+        };
+        double mean = 0d; foreach (double value in y) mean += value; mean /= y.Length;
+        double ssTot = 0d, ssRes = 0d;
+        for (int i = 0; i < y.Length; i++)
+        {
+            double prediction = System.Math.Log(System.Math.Max(PredictObjective(model, training[i]), 0.05f));
+            ssRes += (y[i] - prediction) * (y[i] - prediction);
+            ssTot += (y[i] - mean) * (y[i] - mean);
+        }
+        model.rSquared = ssTot > 1e-8 ? (float)(1d - ssRes / ssTot) : 0f;
+        return model;
+    }
+
+    float CalculateObjectiveValidationRSquared(System.Func<TrialResult, float> selector, CobbDouglasElasticities model, bool syntheticHoldout)
+    {
+        var validation = new List<TrialResult>();
+        foreach (TrialResult r in results)
+            if ((syntheticHoldout ? r.objectiveHoldoutProfile : (!r.isSynthetic && r.statsAsset != null && r.statsAsset != anchorUnit))
+                && selector(r) > 0.05f) validation.Add(r);
+        if (validation.Count < 3) return -999f; // Insufficient independent data.
+        double mean = 0d;
+        foreach (TrialResult r in validation) mean += System.Math.Log(System.Math.Max(selector(r), 0.05f));
+        mean /= validation.Count;
+        double ssTot = 0d, ssRes = 0d;
+        foreach (TrialResult r in validation)
+        {
+            double observed = System.Math.Log(System.Math.Max(selector(r), 0.05f));
+            double predicted = System.Math.Log(System.Math.Max(PredictObjective(model, r), 0.05f));
+            ssTot += (observed - mean) * (observed - mean);
+            ssRes += (observed - predicted) * (observed - predicted);
+        }
+        return ssTot > 1e-8 ? (float)(1d - ssRes / ssTot) : -999f; // Undefined: no observed variance.
+    }
+
+    static float PredictObjective(CobbDouglasElasticities e, TrialResult r)
+    {
+        if (e.scaleConstant <= 0f) return 0f;
+        return e.scaleConstant
+            * Mathf.Pow(Mathf.Max(r.hpRatio, 0.05f), e.e_Health)
+            * Mathf.Pow(Mathf.Max(r.dpsRatio, 0.05f), e.e_DPS)
+            * Mathf.Pow(Mathf.Max(r.rangeRatio, 0.05f), e.e_Range)
+            * Mathf.Pow(Mathf.Max(r.moveRatio, 0.05f), e.e_MoveSpeed)
+            * Mathf.Pow(Mathf.Max(r.kbdRatio, 0.05f), e.e_KBD)
+            * Mathf.Pow(Mathf.Max(r.kbhRatio, 0.05f), e.e_KBH);
+    }
+
+    static void AppendElasticitiesCsv(StringBuilder csv, string label, CobbDouglasElasticities e, CultureInfo culture)
+    {
+        csv.AppendLine();
+        csv.AppendLine("=== " + label + " OBJECTIVE MODEL ELASTICITIES ===");
+        csv.AppendLine("Parameter,Value");
+        csv.AppendLine("ScaleConstant," + e.scaleConstant.ToString("F6", culture));
+        csv.AppendLine("e_Health," + e.e_Health.ToString("F6", culture));
+        csv.AppendLine("e_DPS," + e.e_DPS.ToString("F6", culture));
+        csv.AppendLine("e_Range," + e.e_Range.ToString("F6", culture));
+        csv.AppendLine("e_MoveSpeed," + e.e_MoveSpeed.ToString("F6", culture));
+        csv.AppendLine("e_KBD," + e.e_KBD.ToString("F6", culture));
+        csv.AppendLine("e_KBH," + e.e_KBH.ToString("F6", culture));
+        csv.AppendLine("e_MaxTargets," + e.e_MaxTargets.ToString("F6", culture));
+        csv.AppendLine("R_Squared," + e.rSquared.ToString("F6", culture));
+    }
+
     void SolveCobbDouglasRegression()
     {
         List<TrialResult> trainingResults = new List<TrialResult>();
@@ -773,7 +1376,7 @@ public class BalanceSimulationRunner : MonoBehaviour
 
         int n = trainingResults.Count;
         const int p = 7;
-        if (n < 6) return;
+        if (n < 7) return;
 
         double[,] X = new double[n, p];
         double[] Y = new double[n];
@@ -854,10 +1457,11 @@ public class BalanceSimulationRunner : MonoBehaviour
             e_MoveSpeed   = eMove,
             e_KBD         = eKBD,
             e_KBH         = eKBH,
+            e_MaxTargets  = 0f,
             rSquared      = r2
         };
 #if UNITY_EDITOR
-        if (balanceConfig != null)
+        if (balanceConfig != null && (saveFittedModelsToBalanceConfig || autoUpdateScriptableStats))
         {
             balanceConfig.anchorUnit = anchorUnit;
             balanceConfig.anchorCost = anchorCostScale;
@@ -1005,12 +1609,15 @@ public class BalanceSimulationRunner : MonoBehaviour
         Vector3 subjectInitial = subjectStart;
         float elapsed = 0f;
         float territoryIntegral = 0f;
+        float fixedHorizonProgressIntegral = 0f;
         float candidateAdvance = 0f;
         float opponentAdvance = 0f;
         float effectiveDamageDealt = 0f;
         float damageReceived = 0f;
         float subjectMaxHP = Mathf.Max(1f, subjectStats._MaxHealth);
         float previousSubjectHP = Mathf.Max(0f, subjectStats._CurrentHealth);
+        float goalDistance = Mathf.Max(0f, (opponentSpawner.transform.position.x - subjectStart.x) * forwardSign);
+        float timeTo25 = -1f, timeTo50 = -1f, timeTo75 = -1f, timeToGoal = -1f;
 
         float spawnDelay = RandomRange(0f, Mathf.Max(0f, anchorSpawnDelayJitterSeconds));
         while (elapsed < spawnDelay && elapsed < maxTrialDuration)
@@ -1021,6 +1628,7 @@ public class BalanceSimulationRunner : MonoBehaviour
             if (subjectGO == null || subjectStats == null || subjectStats._IsDead) break;
             candidateAdvance = (subjectGO.transform.position.x - subjectInitial.x) * forwardSign;
             territoryIntegral += candidateAdvance * dt;
+            fixedHorizonProgressIntegral += Mathf.Clamp(candidateAdvance, 0f, goalDistance) * dt;
         }
 
         int anchorsSpawned = 0;
@@ -1032,6 +1640,12 @@ public class BalanceSimulationRunner : MonoBehaviour
         float firstOpponentSurvivalSec = 0f;
         float currentWaveSpawnTime = elapsed;
         float marchTimerUntilNextWave = -1f;
+        bool gauntletCleared = false;
+        // Preserve the original gauntlet's terminal snapshot for legacy scoring.
+        // Continue the simulation afterward only to measure objective ground progress.
+        float legacyElapsedAtClear = -1f;
+        float legacyTerritoryIntegralAtClear = 0f;
+        float legacyAdvanceAtClear = 0f;
 
         void SpawnNextAnchorWave(float distanceAhead)
         {
@@ -1107,16 +1721,30 @@ public class BalanceSimulationRunner : MonoBehaviour
             }
 
             if (subjectGO != null)
+            {
                 candidateAdvance = (subjectGO.transform.position.x - subjectInitial.x) * forwardSign;
+                if (goalDistance > 0f)
+                {
+                    float fraction = candidateAdvance / goalDistance;
+                    if (timeTo25 < 0f && fraction >= 0.25f) timeTo25 = elapsed;
+                    if (timeTo50 < 0f && fraction >= 0.50f) timeTo50 = elapsed;
+                    if (timeTo75 < 0f && fraction >= 0.75f) timeTo75 = elapsed;
+                    if (timeToGoal < 0f && fraction >= 1f) timeToGoal = elapsed;
+                }
+            }
 
             if (currentOpponentGO != null)
                 opponentAdvance = (currentOpponentGO.transform.position.x - currentOpponentSpawnPos.x) * forwardSign;
 
             territoryIntegral += candidateAdvance * dt;
+            if (subjectStats != null && !subjectStats._IsDead && subjectStats._CurrentHealth > 0f)
+                fixedHorizonProgressIntegral += Mathf.Clamp(candidateAdvance, 0f, goalDistance) * dt;
 
             bool subjectDead = subjectGO == null || subjectStats == null || subjectStats._IsDead;
             if (subjectDead) break;
 
+            if (gauntletCleared)
+                continue; // Continue measuring natural forward progress until full horizon.
             if (marchTimerUntilNextWave > 0f)
             {
                 marchTimerUntilNextWave -= dt;
@@ -1136,13 +1764,21 @@ public class BalanceSimulationRunner : MonoBehaviour
                     firstOpponentSurvivalSec = Mathf.Max(0f, elapsed - currentWaveSpawnTime);
 
                 if (anchorsSpawned >= maxAnchorsPerTrial)
-                    break;
+                {
+                    gauntletCleared = true;
+                    legacyElapsedAtClear = elapsed;
+                    legacyTerritoryIntegralAtClear = territoryIntegral;
+                    legacyAdvanceAtClear = candidateAdvance;
+                    continue;
+                }
 
                 marchTimerUntilNextWave = Mathf.Max(0.1f, interWaveMarchSeconds);
             }
         }
 
         bool candidateDiedFinal = subjectGO == null || subjectStats == null || subjectStats._IsDead;
+        // The coroutine now samples actual travel after the final Anchor wave, rather than
+        // extrapolating a terminal position the unit might have left behind.
         float remainingHpRatio = (!candidateDiedFinal && subjectStats != null)
             ? Mathf.Clamp01(subjectStats._CurrentHealth / subjectMaxHP)
             : 0f;
@@ -1150,24 +1786,169 @@ public class BalanceSimulationRunner : MonoBehaviour
         if (firstOpponentSurvivalSec <= 0f)
             firstOpponentSurvivalSec = elapsed;
 
+        float legacyDuration = legacyElapsedAtClear >= 0f ? legacyElapsedAtClear : elapsed;
+        float legacyTerritory = legacyElapsedAtClear >= 0f ? legacyTerritoryIntegralAtClear : territoryIntegral;
+        float legacyAdvance = legacyElapsedAtClear >= 0f ? legacyAdvanceAtClear : candidateAdvance;
         TrialSample sample = new TrialSample
         {
-            averageTerritoryShiftMeters = elapsed > 0f ? territoryIntegral / elapsed : candidateAdvance,
-            finalTerritoryShiftMeters = candidateAdvance,
-            candidateAdvanceMeters = candidateAdvance,
+            averageTerritoryShiftMeters = legacyDuration > 0f ? legacyTerritory / legacyDuration : legacyAdvance,
+            fixedHorizonGroundProgressMeters = fixedHorizonProgressIntegral / Mathf.Max(0.01f, maxTrialDuration),
+            finalTerritoryShiftMeters = legacyAdvance,
+            candidateAdvanceMeters = legacyAdvance,
             opponentAdvanceMeters = opponentAdvance,
-            candidateSurvivalSeconds = elapsed,
+            candidateSurvivalSeconds = legacyDuration,
             opponentSurvivalSeconds = firstOpponentSurvivalSec,
             effectiveDamageDealt = effectiveDamageDealt,
             damageReceived = damageReceived,
             remainingCandidateHpRatio = remainingHpRatio,
             anchorsDefeatedCount = anchorsDefeated,
             candidateDied = candidateDiedFinal,
-            opponentDied = anchorsDefeated > 0
+            opponentDied = anchorsDefeated > 0,
+            goalDistanceMeters = goalDistance,
+            goalX = opponentSpawner.transform.position.x,
+            timeTo25PercentGoalSeconds = timeTo25,
+            timeTo50PercentGoalSeconds = timeTo50,
+            timeTo75PercentGoalSeconds = timeTo75,
+            timeToGoalSeconds = timeToGoal,
+            goalReached = timeToGoal >= 0f
         };
 
         CleanupTrialObjects();
         onComplete?.Invoke(sample);
+    }
+
+    struct SpeedSweepSample
+    {
+        public float progressIntegral;
+        public float goalDistance;
+        public float endProgress;
+        public float timeToGoal;
+    }
+
+    IEnumerator RunMovementSpeedSweep()
+    {
+        isRunning = true;
+        _originalTimeScale = Time.timeScale;
+        _hasOriginalTimeScale = true;
+        Time.timeScale = simulationTimeScale;
+        _realTimeStopwatch.Restart();
+        var tempClones = new List<ScriptableStats>();
+        var output = new StringBuilder("profile,speed,test_mode,goal_distance,elapsed_simulated_seconds,normalized_time_integral,final_progress_meters,time_to_goal_seconds,goal_reached,time_scale,fixed_delta_time\n");
+        try
+        {
+            int profiles = Mathf.Clamp(speedSweepProfileCount, 1, 5);
+            int steps = Mathf.Max(2, speedSweepSteps);
+            _syntheticRandom = new System.Random(syntheticRandomSeed);
+            var baseProfiles = new List<ScriptableStats> { anchorUnit };
+            // Deterministic variants of the Anchor used only as fixed non-speed baselines.
+            var randomized = CreateRandomizedSyntheticTrainingUnits();
+            for (int i = 0; i < profiles - 1 && i < randomized.Count; i++)
+            {
+                baseProfiles.Add(randomized[i]);
+            }
+            tempClones.AddRange(randomized);
+            for (int p = 0; p < baseProfiles.Count; p++)
+            {
+                for (int step = 0; step < steps; step++)
+                {
+                    float speed = Mathf.Lerp(speedSweepMinimum, speedSweepMaximum, step / (float)(steps - 1));
+                    ScriptableStats variant = Instantiate(baseProfiles[p]);
+                    variant.name = "SpeedIsolation_" + p + "_" + step;
+                    variant.combatActions = CloneCombatActions(baseProfiles[p].combatActions);
+                    variant._MoveSpeed = speed;
+                    tempClones.Add(variant);
+                    _trialRandom = new System.Random(trialJitterSeed);
+                    currentStatus = "Speed sweep " + (p + 1) + "/" + baseProfiles.Count + " variant " + (step + 1) + "/" + steps;
+                    SpeedSweepSample free = default;
+                    yield return StartCoroutine(RunUncontestedSpeedTrial(variant, sample => free = sample));
+                    AppendSpeedSweepRow(output, p, speed, "uncontested", free, speedSweepTrialSeconds);
+                    if (speedSweepIncludeContested)
+                    {
+                        TrialSample contested = default;
+                        yield return StartCoroutine(RunSingleTrial(variant, false, sample => contested = sample));
+                        var measured = new SpeedSweepSample
+                        {
+                            progressIntegral = contested.fixedHorizonGroundProgressMeters,
+                            goalDistance = contested.goalDistanceMeters,
+                            endProgress = contested.candidateAdvanceMeters,
+                            timeToGoal = contested.timeToGoalSeconds
+                        };
+                        AppendSpeedSweepRow(output, p, speed, "contested_gauntlet", measured, maxTrialDuration);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            CleanupTrialObjects();
+            foreach (ScriptableStats clone in tempClones) if (clone != null) Destroy(clone);
+            if (_hasOriginalTimeScale) Time.timeScale = _originalTimeScale;
+            _hasOriginalTimeScale = false;
+            _realTimeStopwatch.Stop();
+            realTimeElapsedSeconds = (float)_realTimeStopwatch.Elapsed.TotalSeconds;
+            isRunning = false;
+        }
+        string fileName = string.IsNullOrWhiteSpace(speedSweepCsvFileName) ? "BalanceSpeedIsolation.csv" : speedSweepCsvFileName;
+        if (!fileName.EndsWith(".csv")) fileName += ".csv";
+        foreach (char invalid in Path.GetInvalidFileNameChars()) fileName = fileName.Replace(invalid, '_');
+        string path = Path.Combine(Application.dataPath, fileName);
+        File.WriteAllText(path, output.ToString(), Encoding.UTF8);
+        currentStatus = "Speed sweep complete. CSV: " + path;
+        Debug.Log("[BalanceSim] " + currentStatus, this);
+#if UNITY_EDITOR
+        AssetDatabase.Refresh();
+#endif
+    }
+
+    void AppendSpeedSweepRow(StringBuilder output, int profile, float speed, string mode, SpeedSweepSample sample, float horizon)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        output.Append(profile).Append(',').Append(speed.ToString("F4", inv)).Append(',').Append(mode).Append(',')
+            .Append(sample.goalDistance.ToString("F4", inv)).Append(',').Append(horizon.ToString("F4", inv)).Append(',')
+            .Append(sample.progressIntegral.ToString("F4", inv)).Append(',')
+            .Append(sample.endProgress.ToString("F4", inv)).Append(',')
+            .Append(sample.timeToGoal >= 0f ? sample.timeToGoal.ToString("F4", inv) : "").Append(',')
+            .Append(sample.timeToGoal >= 0f).Append(',')
+            .Append(simulationTimeScale.ToString("F3", inv)).Append(',')
+            .Append(Time.fixedDeltaTime.ToString("F5", inv)).AppendLine();
+    }
+
+    IEnumerator RunUncontestedSpeedTrial(ScriptableStats candidate, System.Action<SpeedSweepSample> finished)
+    {
+        CleanupTrialObjects();
+        yield return new WaitForFixedUpdate();
+        float startX = alliedSpawner.transform.position.x;
+        float sign = Mathf.Sign(enemySpawner.transform.position.x - startX);
+        if (sign == 0f) { Debug.LogError("[BalanceSim] Sweep spawners cannot occupy the same X coordinate."); finished?.Invoke(default); yield break; }
+        GameObject go = alliedSpawner.SpawnCPU(candidate);
+        if (go == null) { Debug.LogError("[BalanceSim] Sweep SpawnCPU failed."); finished?.Invoke(default); yield break; }
+        _activeSpawnedObjects.Add(go);
+        go.transform.position = alliedSpawner.transform.position;
+        FaceToward(go, sign);
+        Physics2D.SyncTransforms();
+        Stats stats = go.GetComponent<Stats>();
+        if (stats == null) { Debug.LogError("[BalanceSim] Sweep candidate lacks Stats."); CleanupTrialObjects(); finished?.Invoke(default); yield break; }
+        yield return new WaitForSeconds(0.12f);
+        float elapsed = 0f, area = 0f, finalProgress = 0f, timeToGoal = -1f;
+        float distance = Mathf.Max(2f, speedSweepGoalDistance);
+        while (elapsed < speedSweepTrialSeconds)
+        {
+            yield return new WaitForFixedUpdate();
+            float dt = Time.fixedDeltaTime;
+            elapsed += dt;
+            if (go == null || stats == null || stats._IsDead) break;
+            finalProgress = (go.transform.position.x - startX) * sign;
+            area += Mathf.Clamp(finalProgress, 0f, distance) * dt;
+            if (timeToGoal < 0f && finalProgress >= distance) timeToGoal = elapsed;
+        }
+        finished?.Invoke(new SpeedSweepSample
+        {
+            progressIntegral = area / Mathf.Max(0.01f, speedSweepTrialSeconds),
+            goalDistance = distance,
+            endProgress = finalProgress,
+            timeToGoal = timeToGoal
+        });
+        CleanupTrialObjects();
     }
 
     float GetMaximumHostileActionReach(ScriptableStats stats)
@@ -1191,7 +1972,13 @@ public class BalanceSimulationRunner : MonoBehaviour
     {
         for (int i = _activeSpawnedObjects.Count - 1; i >= 0; i--)
         {
-            if (_activeSpawnedObjects[i] != null) Destroy(_activeSpawnedObjects[i]);
+            if (_activeSpawnedObjects[i] != null)
+            {
+                // Destroy is deferred until end-of-frame; disable immediately so rapid
+                // timescale-10 trials cannot interact with previous-trial colliders.
+                _activeSpawnedObjects[i].SetActive(false);
+                Destroy(_activeSpawnedObjects[i]);
+            }
         }
         _activeSpawnedObjects.Clear();
     }

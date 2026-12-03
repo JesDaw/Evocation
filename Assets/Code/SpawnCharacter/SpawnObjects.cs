@@ -42,6 +42,10 @@ public class SpawnObjects : MonoBehaviour
     public const string ENEMY_MID_LAYER = "Enemy/MidLane";
     public const string PLAYER_MID_LAYER = "Player/MidLane";
 
+    // Used only for contact-geometry coordinate conversion; does not choose a lane.
+    public bool HasSpawnLocation => spawnLocation != null;
+    public float SpawnWorldX => spawnLocation != null ? spawnLocation.position.x : transform.position.x;
+
     public bool SpawningIsActive
     {
         get { return spawningEnabled; }

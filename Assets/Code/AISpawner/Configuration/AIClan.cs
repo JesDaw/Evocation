@@ -6,22 +6,29 @@ public class AIClan : ScriptableObject
 {
     public AIClanPhase[] Phases;
 
-    [Header("AI Personality")]
-    [Tooltip("0 = frequent small deployments; 1 = larger coordinated waves. Reserved for the tactical planner.")]
-    [Range(0f, 1f)]
-    public float waveConcentration = 0.5f;
+    [Header("Unified AI Personality")]
+    [Tooltip("0 = self-directed proactive, 1 = focused on countering current player forces.")]
+    [Range(0f, 1f)] public float baseReactivity = 0.3f;
+    [Tooltip("0.5 allocates allowance at income rate; 1 allocates at 2x income while reserves exist.")]
+    [Range(0f, 1f)] public float baseActivity = 0.5f;
+    [Tooltip("One shared adaptation strength for both axes. Zero freezes both at their baselines.")]
+    [Range(0f, 2f)] public float adaptation = 0.5f;
+    [Tooltip("Per-candidate utility factor Uniform(1-noise,1). Difficulty, not repetition prevention.")]
+    [Range(0f, 1f)] public float decisionNoise = 0.05f;
+    [Min(0.05f)] public float oodaInterval = 0.5f;
+    [Range(0f, 1f)] public float executionSpacingNoise = 0f;
+    [Min(0f)] public float maximumSpatialError = 10f;
 
-    [Tooltip("0 = primarily evaluate military progress; 1 = strongly value map objectives. Reserved for operational planning.")]
-    [Range(0f, 1f)]
-    public float positionalValuation = 0.5f;
+    [Header("Activity Adaptation Curves")]
+    [Tooltip("Y=1 is neutral. Y values multiply wallet curve Y; curve X is threat [0,1].")]
+    public AnimationCurve threatActivityCurve = AnimationCurve.Linear(0, 1, 1, 1.5f);
+    [Tooltip("Y=1 is neutral. X is actual money / current capacity.")]
+    public AnimationCurve walletActivityCurve = AnimationCurve.Linear(0, 1, 1, 1.5f);
 
-    [Tooltip("0 = respond to opponent actions; 1 = proactively pursue objectives. Does not directly control spending.")]
-    [Range(0f, 1f)]
-    public float initiative = 0.5f;
-
-    [Tooltip("0 = prefer earlier spending; 1 = tolerate longer savings periods for worthwhile plans. Reserved for the economic planner.")]
-    [Range(0f, 1f)]
-    public float economicPatience = 0.5f;
+    [Header("Manual authored composition family")]
+    [Tooltip("Fixed family candidate score. If it wins, one VALID ordered preset is drawn with seeded RNG.")]
+    [Range(0f, 1f)] public float authoredFamilyScore = 0f;
+    public AIAuthoredComposition[] authoredCompositions = new AIAuthoredComposition[0];
 
     [Header("Lane Routing Personality")]
     [Tooltip("Use this clan's routing thresholds at every fork. When disabled, forks keep their existing scene-specific thresholds.")]
@@ -42,6 +49,12 @@ public class AIClanPhase
 {
     public string Name;
     public ScriptableStats[] Characters;
-    public AnimationCurve AdvantageActivityCurve;
-    public AnimationCurve DisadvantageActivityCurve;
+}
+
+[System.Serializable]
+public class AIAuthoredComposition
+{
+    public string name = "New composition";
+    public bool enabled = true;
+    public ScriptableStats[] orderedUnits = new ScriptableStats[0];
 }
