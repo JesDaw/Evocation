@@ -137,6 +137,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ae0d9a0d53bb534398da044ca760a04, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  CharacterStats: {fileID: 5848340058514809631}
+  attackSoundType: 0
   attackSound:
     sound:
       Guid:
@@ -176,8 +178,6 @@ MonoBehaviour:
     setParameter: 1
     parameterName: Volume
     parameterValue: 1
-  CharacterStats: {fileID: 5848340058514809631}
-  attackSoundType: 0
 --- !u!114 &5728620464432709427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2440,6 +2440,7 @@ Transform:
   m_Children:
   - {fileID: 5570816775393836401}
   - {fileID: 2323028481733174737}
+  - {fileID: 5963597219199962514}
   m_Father: {fileID: 491020825800668630}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5148461152145728956
@@ -4542,6 +4543,37 @@ Transform:
   - {fileID: 5412210264012458534}
   m_Father: {fileID: 4799159223617702156}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &7724654931565395970
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5963597219199962514}
+  m_Layer: 18
+  m_Name: EffectZoneLocation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5963597219199962514
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7724654931565395970}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.8, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 1
+  m_Children: []
+  m_Father: {fileID: 708024086635550107}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7786046105250157883
 GameObject:
   m_ObjectHideFlags: 0
@@ -4768,8 +4800,8 @@ GameObject:
   - component: {fileID: 8081783696175150335}
   - component: {fileID: 3574466801488959684}
   m_Layer: 18
-  m_Name: CpuEnemy
-  m_TagString: Enemy
+  m_Name: Cpu
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -4870,9 +4902,7 @@ MonoBehaviour:
         _Z: 0
         _W: 0
         _Object: {fileID: 0}
-  OnWitFlagDeath:
-    _PersistentCalls: []
-  OnWitFlagDamage:
+  OnDealDamage:
     _PersistentCalls: []
   OnStatsInitialized:
     m_PersistentCalls:
@@ -4911,15 +4941,20 @@ MonoBehaviour:
     rangePercent: 1
     extendsForward: 0
     targetFriendly: 0
+    includeSelf: 0
     targetCondition: 0
     maxTargets: 1
     castCooldown: 2
+    ScaleEffectsWithUsersStats: 1
     healthChangePercent: 0
     knockbackPercent: 0
     zoneSpawnPosition: 0
+    ZoneTargetsEnemies: 0
+    UseProjectile: 0
     projectileSettings:
       prefab: {fileID: 0}
       speed: 15
+      maxTravelTime: 5
       maxHeight: 2
       trajectoryCurve:
         serializedVersion: 2
@@ -5009,6 +5044,7 @@ MonoBehaviour:
     applicationMode: 0
   _CurrentActionIndex: 0
   _ActionTarget: {fileID: 0}
+  _CurrentDangerSignal: {fileID: 0}
 --- !u!70 &6265351297120461175
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -5112,6 +5148,7 @@ MonoBehaviour:
   _tweenDuration: 0.25
   _trailDelay: 0.4
   DebugLogs: 0
+  allyHealthColor: {r: 0.35, g: 1, b: 0.42, a: 1}
 --- !u!114 &3574466801488959684
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5124,6 +5161,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497bdc4168874ba99c8180ca3dbd99e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CodeAssembly::DamageHandler
+  damageInterval:
+    damageInterval: 0
   takeDamageSound:
     sound:
       Guid:
@@ -5137,7 +5176,11 @@ MonoBehaviour:
     setParameter: 1
     parameterName: Volume
     parameterValue: 1
+  OnThreashholdPassed:
+    _PersistentCalls: []
+  DebugLogs: 0
 --- !u!1 &8089450684006149743
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -5145,8 +5188,8 @@ MonoBehaviour:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1191263131721942954}
-  m_Layer: 18
-  m_Name: bone_11
+  m_Layer: 0
+  m_Name: 
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

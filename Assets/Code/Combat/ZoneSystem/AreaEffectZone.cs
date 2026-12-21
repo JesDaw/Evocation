@@ -11,6 +11,7 @@ public class AreaEffectZone : MonoBehaviour
     bool _excludeCaster;
     bool _isSticky;
     Transform _stickyTarget;
+    Transform _stickyVisualTarget;
     public bool IsSticky => _isSticky;
     List<string> _targetTagsOverride;
     float _lifeTimer;
@@ -28,6 +29,7 @@ public class AreaEffectZone : MonoBehaviour
         _stickyTarget = stickyTarget;
         _excludeCaster = excludeCaster;
         _isSticky = stickyOverride ?? (data != null && data.sticky);
+        _stickyVisualTarget = _isSticky ? FindStickyVisualTarget(stickyTarget) : null;
         _targetTagsOverride = targetTagsOverride;
         ActivateField();
     }
@@ -79,6 +81,8 @@ public class AreaEffectZone : MonoBehaviour
         {
             zoneVisualObj.SetActive(true);
         }
+
+        UpdateStickyVisualPosition();
     }
 
     public void DeactivateField()
@@ -98,6 +102,7 @@ public class AreaEffectZone : MonoBehaviour
     {
         if (!_initialized || _isOneShot) return;
         CheckStickToTarget();
+        UpdateStickyVisualPosition();
         UpdateRefreshTimer();
         IterateLifeSpan();
     }
@@ -105,6 +110,28 @@ public class AreaEffectZone : MonoBehaviour
     void CheckStickToTarget()
     {
         if (_isSticky && _stickyTarget != null) transform.position = _stickyTarget.position;
+    }
+
+    static Transform FindStickyVisualTarget(Transform stickyTarget)
+    {
+        if (stickyTarget == null) return null;
+
+        Transform[] children = stickyTarget.GetComponentsInChildren<Transform>(true);
+        foreach (Transform child in children)
+        {
+            if (child.name == "EffectZoneLocation") return child;
+        }
+
+        return null;
+    }
+
+    void UpdateStickyVisualPosition()
+    {
+        if (zoneVisualObj == null || !_isSticky) return;
+
+        zoneVisualObj.transform.position = _stickyVisualTarget != null
+            ? _stickyVisualTarget.position
+            : transform.position;
     }
 
     void UpdateRefreshTimer()

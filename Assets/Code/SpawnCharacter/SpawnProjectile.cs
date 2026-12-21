@@ -6,8 +6,11 @@ public class SpawnProjectile : SpecialProjectile
     // Direct calls to SpawnCPU do not charge money.
     [SerializeField] bool enemySpawner;
     [SerializeField] ScriptableStats spawnStats;
-    [SerializeField] GameObject cpuFriendPrefab;
-    [SerializeField] GameObject cpuEnemyPrefab;
+    [SerializeField] GameObject cpuPrefab;
+    [SerializeField] Sprite enemyMiniMapIcon;
+    [SerializeField] Sprite allyMiniMapIcon;
+    [SerializeField] Vector3 enemyEffectZoneLocalPosition = new Vector3(0f, 0.8f, 0f);
+    [SerializeField] Vector3 allyEffectZoneLocalPosition = new Vector3(0f, -0.785f, 0f);
     public UnityEvent<GameObject> onSpawn;
     [SerializeField] bool DebugLogs;
 
@@ -16,26 +19,37 @@ public class SpawnProjectile : SpecialProjectile
 
     public GameObject SpawnCPU(ScriptableStats stats)
     {
+        if (attacker == null)
+        {
+            Debug.LogWarning("[SpawnProjectile] Cannot spawn CPU: attacker is missing.");
+            return null;
+        }
+
         enemySpawner = attacker._Enemy;
 
-        if (stats == null || cpuFriendPrefab == null || attacker == null)
+        if (stats == null || cpuPrefab == null)
         {
             Debug.LogWarning(
-                "[SpawnObjects] Cannot spawn CPU: missing stats, prefab, or attacker.");
+                "[SpawnProjectile] Cannot spawn CPU: missing stats or prefab.");
 
             return null;
         }
 
-        if (cpuFriendPrefab.GetComponent<Stats>() == null)
+        if (cpuPrefab.GetComponent<Stats>() == null)
         {
             Debug.LogError(
-                "[SpawnObjects] CPU prefab has no Stats component.");
+                "[SpawnProjectile] CPU prefab has no Stats component.");
 
             return null;
         }
 
-        GameObject cpuPrefab = enemySpawner ? cpuEnemyPrefab : cpuFriendPrefab;
         Transform locationTransform = enemySpawner ? EnemyReferenceHolder.Instance : FriendReferenceHolder.Instance;
+
+        if (locationTransform == null)
+        {
+            Debug.LogWarning("[SpawnProjectile] Cannot spawn CPU: team reference holder is missing.");
+            return null;
+        }
 
         GameObject spawnedUnit = Instantiate(
             cpuPrefab,
@@ -62,7 +76,12 @@ public class SpawnProjectile : SpecialProjectile
         string unitTag = enemySpawner ? "Enemy" : "Allies";
         spawnedUnit.tag = unitTag;
 
-        SetCharacterLayer(spawnedUnit);
+        SpawnObjects.ApplyCpuSpawnPresentation(
+            spawnedUnit,
+            enemySpawner,
+            enemySpawner ? enemyMiniMapIcon : allyMiniMapIcon,
+            enemySpawner ? enemyEffectZoneLocalPosition : allyEffectZoneLocalPosition
+        );
         RandomizeAppearancePosition(spawnedUnit);
 
         onSpawn?.Invoke(spawnedUnit);
@@ -97,39 +116,6 @@ public class SpawnProjectile : SpecialProjectile
         pos.z += randomY;
 
         appearance.position = pos;
-    }
-
-    void SetCharacterLayer(GameObject unit, bool isPlayer = false)
-    {
-        if (unit == null)
-            return;
-
-        string layerName;
-
-        if (isPlayer)
-            layerName = SpawnObjects.PLAYER_MID_LAYER;
-        else if (enemySpawner)
-            layerName = SpawnObjects.ENEMY_MID_LAYER;
-        else
-            layerName = SpawnObjects.ALLIES_MID_LAYER;
-
-        int layer = LayerMask.NameToLayer(layerName);
-
-        if (layer == -1)
-        {
-            Debug.LogError(
-                $"Layer '{layerName}' not found in project settings.");
-
-            return;
-        }
-
-        unit.layer = layer;
-
-        if (DebugLogs)
-        {
-            Debug.Log(
-                $"Set {unit.name} to layer {layerName} (#{layer}).");
-        }
     }
 
     void Start()

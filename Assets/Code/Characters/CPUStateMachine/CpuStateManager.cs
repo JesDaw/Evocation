@@ -145,6 +145,8 @@ public class CpuStateManager : MonoBehaviour
             GameObject newRig = Instantiate(spriteData.Rig, _cpuRig);
             newRig.name = rigName;
 
+            SpawnObjects.SetCpuTeamLayer(newRig, _Stats._Enemy);
+
             if (_Stats._Enemy)
                 newRig.transform.Rotate(0, 180, 0);
             else
