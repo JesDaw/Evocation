@@ -1,18 +1,14 @@
 using UnityEngine;
-using FMODUnity;
-using FMOD.Studio;
 
 public class AnimationEventsController : MonoBehaviour
 {
     [SerializeField] Stats CharacterStats;
     [SerializeField] AttackSoundType attackSoundType;
 
-    [Header("Audio Customization")]
-    [SerializeField] private float minDistance = 1f;
-    [SerializeField] private float maxDistance = 15f;
-    [SerializeField] private string parameterName = "Volume";
-    [Range(0f, 1f)]
-    [SerializeField] private float parameterValue = 1f;
+    [Header("Audio")]
+    [SerializeField] SoundEffect attackSound;
+    [SerializeField] SoundEffect woodStepSound;
+    [SerializeField] SoundEffect stoneStepSound;
 
     bool shouldAttack;
 
@@ -32,7 +28,7 @@ public class AnimationEventsController : MonoBehaviour
     public bool ShouldAttack()
     {
         if (!shouldAttack) return false;
-        if (FModAudioManager.instance != null) FModAudioManager.instance.PlaySoundByName("attack", transform.position, minDistance, maxDistance, parameterName, parameterValue);
+        attackSound?.Play(transform.position);
 
         ResetAttackSignal();
         return true;
@@ -40,12 +36,6 @@ public class AnimationEventsController : MonoBehaviour
 
     void OnStep()
     {
-        if (FModAudioManager.instance == null)
-        {
-            Debug.LogWarning("No audio manager");
-            return;
-        }
-
         RaycastHit2D hit = Physics2D.Raycast(transform.position, Vector2.down, 1f,
             LayerMask.GetMask("Ground/TopLane", "Ground/MidLane", "Ground/BotLane"));
 
@@ -54,10 +44,10 @@ public class AnimationEventsController : MonoBehaviour
             switch (hit.collider.tag)
             {
                 case "Ground/wood":
-                    FModAudioManager.instance.PlaySoundByName("walkWood", transform.position, minDistance, maxDistance, parameterName, parameterValue);
+                    woodStepSound?.Play(transform.position);
                     break;
                 default:
-                    FModAudioManager.instance.PlaySoundByName("walkstone", transform.position, minDistance, maxDistance, parameterName, parameterValue);
+                    stoneStepSound?.Play(transform.position);
                     break;
             }
         }

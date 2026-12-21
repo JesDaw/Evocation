@@ -106,7 +106,6 @@ public class YarnDialoguePresenter : DialoguePresenterBase
 
         _runner.AddCommandHandler<int>("face", SetFace);
         _runner.AddCommandHandler<int>("body", SetBody);
-        _runner.AddCommandHandler<string>("sound", PlaySound);
         _runner.AddCommandHandler<string>("style", SetStyle);
         _runner.AddCommandHandler<float, float>("position", SetPosition);
         _runner.AddCommandHandler("clear", ClearText);
@@ -143,11 +142,6 @@ public class YarnDialoguePresenter : DialoguePresenterBase
             return;
         }
         InteractionMinigameManager.Instance.SetCharacterBody(body);
-    }
-
-    void PlaySound(string soundName)
-    {
-        FModAudioManager.instance.PlaySoundByName(soundName);
     }
 
     // <<style none>> goes back to the dialogue box.

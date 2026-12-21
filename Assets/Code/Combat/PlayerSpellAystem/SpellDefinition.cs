@@ -39,7 +39,7 @@ public class SpellDefinition : ScriptableObject
 
     [Header("Presentation")]
     public GameObject spellVFX;
-    public string castSoundName = "explosion";
+    public SoundEffect castSound;
 
     [Header("Special effect")]
     [Tooltip("Theme color: tints the screen-edge vignette and the hero's glow when casting.")]
@@ -66,7 +66,7 @@ public class SpellDefinition : ScriptableObject
 
     public virtual IEnumerator RunCastSequence(SpellCaster caster, Vector3 castPosition)
     {
-        FModAudioManager.instance.PlaySoundByName(castSoundName);
+        castSound?.Play();
 
         GameObject vfx = spellVFX != null ? Instantiate(spellVFX, castPosition, Quaternion.identity) : null;
 

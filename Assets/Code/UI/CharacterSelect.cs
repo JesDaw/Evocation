@@ -12,6 +12,9 @@ public class CharacterSelect : MonoBehaviour
     [SerializeField] PlayerRelationshipSO playerRelationshipSO;
     [SerializeField] int partySize = 5;
     [SerializeField] bool requireDoubleClickToEquip = false;
+    [Header("Audio")]
+    [SerializeField] SoundEffect addCharacterSound;
+    [SerializeField] SoundEffect removeCharacterSound;
 
     [Header("Parent Containers (Drag the 3 Parents Here!)")]
     [Tooltip("Parent of all selectable roster CharacterButtons")]
@@ -146,7 +149,7 @@ public class CharacterSelect : MonoBehaviour
 
         if (party.Contains(character))
         {
-            FModAudioManager.instance.PlaySoundByName("removeCharacterFromParty");
+            removeCharacterSound?.Play();
             party.Remove(character);
         }
         else
@@ -193,9 +196,8 @@ public class CharacterSelect : MonoBehaviour
     {
         if (party.Count < partySize)
         {
-            FModAudioManager.instance.PlaySoundByName("addCharacterToParty");
-            if (!string.IsNullOrEmpty(character.SoundName))
-                FModAudioManager.instance.PlaySoundByName(character.SoundName);
+            addCharacterSound?.Play();
+            character.soundEffect?.Play();
 
             party.Add(character);
         }

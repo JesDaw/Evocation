@@ -19,7 +19,6 @@ public class CpuKnockBackState : CpuBaseState
         _context._Animator.SetBool("IsRunning", false);
         _context._Animator.Play("Knockback", 0, 0f);
         _context._Animator.SetBool("IsKnockback", true);
-        //FModAudioManager.instance.PlaySoundByName("knockback");
         rb.constraints &= ~RigidbodyConstraints2D.FreezePositionX;
         rb.constraints = RigidbodyConstraints2D.FreezeRotation;
         ApplyKnockback();
@@ -35,7 +34,6 @@ public class CpuKnockBackState : CpuBaseState
         _context._Animator.SetBool("IsKnockback", false);
         if (_Stats._IsDead)
         {
-            //FModAudioManager.instance.PlaySoundByName("die");
             _context.gameObject.SetActive(false);
             Object.Destroy(_context.gameObject);
             

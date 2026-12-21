@@ -10,6 +10,9 @@ public class PlayerStateMachine : MonoBehaviour
     [Header("Animations")]
     [SerializeField] AnimationEventsController _animatorController;
     [SerializeField] public Animator _animator;
+    [Header("Audio")]
+    [SerializeField] SoundEffect knockbackSound;
+    [SerializeField] SoundEffect dieSound;
     [Header("Debug")]
     public bool DebugLogs = false;
 
@@ -30,6 +33,8 @@ public class PlayerStateMachine : MonoBehaviour
     public AnimationEventsController AnimatorController { get { return _animatorController; } }
     public PlayerCommander PlayerCommander { get { return _commander; } }
     public Rigidbody2D Rb { get { return _rb; } }
+    public SoundEffect KnockbackSound => knockbackSound;
+    public SoundEffect DieSound => dieSound;
    // public int PlayerID { get; set; }
 
     public bool IsMovementPressed { get { return _commander.IsCmdActive(ContinuousPlayerCommand.Move); } }

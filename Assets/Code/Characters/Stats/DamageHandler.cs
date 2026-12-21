@@ -6,6 +6,7 @@ public class DamageHandler : MonoBehaviour
     Stats stats;
     bool DamageTriggerInvoked = false;
     [SerializeField] DamageInterval damageInterval;
+    [SerializeField] SoundEffect takeDamageSound;
     public UltEvents.UltEvent OnThreashholdPassed;
     [SerializeField] bool DebugLogs;
 
@@ -34,7 +35,7 @@ public class DamageHandler : MonoBehaviour
         stats._CurrentHealth -= damage;
         if (damage > 0f) Flasher.Flash();
 //        Debug.Log($"{gameObject.name} Health = {stats._CurrentHealth}");
-        if (FModAudioManager.instance != null)FModAudioManager.instance.PlaySoundByName("takeDamage", transform.position, 1, 15, "Volume", 1f);
+        takeDamageSound?.Play(transform.position);
 
         stats.OnDamage?.Invoke();
         if (stats.DamageTriggerAmount >= stats._CurrentHealth && !DamageTriggerInvoked)

@@ -17,7 +17,6 @@ public class DialogueManager : MonoBehaviour
     public Color defaultTextColor = new Color(0.99f, 0.99f, 0.99f, 1f);
     public Color defaultNameColor = new Color(0f, 0f, 0f, 1f);
     public float defaultTextSpeed = .05f;
-    public string defaultTypingSound = "dialogueType";
     [Tooltip("Font for all dialogue text, names and choices, unless the speaker's CharacterDialogueInfo sets its own.")]
     public TMP_FontAsset defaultFontAsset;
     public float defaultFontSize = 36f;
@@ -33,7 +32,7 @@ public class DialogueManager : MonoBehaviour
     Dictionary<TMP_Text, DialogueTextSurface> _surfaces = new Dictionary<TMP_Text, DialogueTextSurface>();
     DialogueTextSurface _currentSurface;
     bool _lineFinished = true;
-    string _currentTypingSound;
+    SoundEffect _currentTypingSound;
 
     // Sentences spawned for Presentation Style slides; returned to the pool when the slide ends.
     class SpawnedSentence
@@ -507,7 +506,7 @@ public class DialogueManager : MonoBehaviour
         ApplyCharacterToTextBox(targetBox, character);
         if (style != null) style.ApplyTo(targetBox);
 
-        _currentTypingSound = character != null ? character.Voice : "";
+        _currentTypingSound = character != null ? character.Voice : null;
 
         if (InteractionMinigameManager.Instance != null)
         {
@@ -573,7 +572,7 @@ public class DialogueManager : MonoBehaviour
         ApplyCharacterToTextBox(_currentSurface.Text, character);
         if (style != null) style.ApplyTo(_currentSurface.Text);
 
-        _currentTypingSound = character != null ? character.Voice : "";
+        _currentTypingSound = character != null ? character.Voice : null;
         _currentSurface.SetRevealDelay(character != null ? character.TextSpeed : defaultTextSpeed);
         _lineFinished = false;
 
@@ -648,7 +647,7 @@ public class DialogueManager : MonoBehaviour
         if (surface == _currentSurface) OnLineFinished();
     }
 
-    // <?face=N>, <?body=N> and <?sound=name> are built in; any other <?Name> runs the matching
+    // <?face=N> and <?body=N> are built in; any other <?Name> runs the matching
     // TextEvents entry on the current DialogueTrigger. Events still fire when the line is skipped.
     void OnSurfaceTextEvent(DialogueTextSurface surface, TMPEventArgs args)
     {
@@ -676,9 +675,6 @@ public class DialogueManager : MonoBehaviour
                 if (eventName.ToLowerInvariant() == "face") InteractionMinigameManager.Instance.SetCharacterFace(id);
                 else InteractionMinigameManager.Instance.SetCharacterBody(id);
                 return;
-            case "sound":
-                FModAudioManager.instance.PlaySoundByName(value);
-                return;
         }
 
         if (_externalDialogue)
@@ -700,8 +696,8 @@ public class DialogueManager : MonoBehaviour
 
     void OnSurfaceCharacterShown(DialogueTextSurface surface, char character)
     {
-        if (surface != _currentSurface || string.IsNullOrEmpty(_currentTypingSound) || char.IsWhiteSpace(character)) return;
-        FModAudioManager.instance.PlaySoundByName(_currentTypingSound);
+        if (surface != _currentSurface || _currentTypingSound == null || !_currentTypingSound.IsConfigured || char.IsWhiteSpace(character)) return;
+        _currentTypingSound.Play();
     }
 
     // Runs once per line, whether the reveal finished on its own or was skipped.

@@ -15,7 +15,7 @@ public class Interactable : MonoBehaviour
     [SerializeField] UnityEngine.UI.Slider ProgressSlider;
     [Header("Claim effects")]
     [SerializeField] bool rippleEffect = false;
-    [SerializeField] string ClaimLocationSound = "claimLocation";
+    [SerializeField] SoundEffect claimLocationSound;
     [Header("Player animation stuff")]
     [SerializeField] bool HoldPlayer;
     bool playerIsHeald = false;
@@ -83,7 +83,7 @@ public class Interactable : MonoBehaviour
     {
         LocationClaimed = true;
         ToggleIconOff();
-        FModAudioManager.instance.PlaySoundByName(ClaimLocationSound);
+        claimLocationSound?.Play();
         HeldPlayer = ActivePlayer.Instance.GetCurrentPlayerController();
 
         if(rippleEffect) 

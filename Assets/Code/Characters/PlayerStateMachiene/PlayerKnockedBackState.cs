@@ -25,7 +25,7 @@ public class PlayerKnockedBackState : PlayerBaseState
         Ctx.Animator.SetBool("IsRunning", false);
         Ctx.Animator.Play("Knockback", 0, 0f);
         Ctx.Animator.SetBool("IsKnockback", true);
-        FModAudioManager.instance.PlaySoundByName("knockback");
+        Ctx.KnockbackSound?.Play();
         ApplyKnockback();
     }
 
@@ -94,7 +94,7 @@ public class PlayerKnockedBackState : PlayerBaseState
 
         if (Ctx.PlayerStats._IsDead)
         {
-            FModAudioManager.instance.PlaySoundByName("die");
+            Ctx.DieSound?.Play();
             Object.Destroy(Ctx.gameObject);
             return;
         }

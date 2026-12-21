@@ -36,6 +36,10 @@ public class UIButtons : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     [SerializeField] private Image targetImage;
     [SerializeField] private TextMeshProUGUI targetText;
     [SerializeField] private Transform targetTransform;
+    [Header("Audio")]
+    [SerializeField] SoundEffect highlightSound;
+    [SerializeField] SoundEffect addCharacterSound;
+    [SerializeField] SoundEffect removeCharacterSound;
     Color originalColor = Color.white;
     Color originalTextColor = Color.white;
     Vector3 originalScale = Vector3.one;
@@ -94,7 +98,7 @@ public class UIButtons : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
 
 
         AnimateToState(hoverColor, hoverTextColor, hoverScale, animationDuration);
-        FModAudioManager.instance.PlaySoundByName("showCharacterInfo");
+        highlightSound?.Play();
 
         ButtonHighlighted?.Invoke();
     }
@@ -122,7 +126,7 @@ public class UIButtons : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
         // Tell the manager this is the last keyboard-reached button so it can
         // resume here if the player briefly switches to mouse without hovering anything.
         UINavigationManager.Instance?.RegisterKeyboardSelect(this);
-        FModAudioManager.instance.PlaySoundByName("showCharacterInfo");
+        highlightSound?.Play();
         ButtonHighlighted?.Invoke();
 
         AnimateToState(hoverColor, hoverTextColor, hoverScale, animationDuration);
@@ -188,17 +192,17 @@ public class UIButtons : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     // ── Audio / misc public methods ───────────────────────────────────────────
     public void HighlightSound()
     {
-        FModAudioManager.instance.PlaySoundByName("showCharacterInfo");
+        highlightSound?.Play();
     }
 
     public void ClickSound()
     {
-        FModAudioManager.instance.PlaySoundByName("addCharacterToParty");
+        addCharacterSound?.Play();
     }
 
     public void BackSound()
     {
-        FModAudioManager.instance.PlaySoundByName("removeCharacterFromParty");
+        removeCharacterSound?.Play();
     }
 
     /// <summary>

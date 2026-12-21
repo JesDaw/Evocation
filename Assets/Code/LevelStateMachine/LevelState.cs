@@ -117,14 +117,14 @@ public abstract class LevelState
 
     protected virtual void ConfigureAudio()
     {
-        var audio = LevelAudioManager.Instance;
+        var audio = BackgroundAudioManager.Instance;
         if (audio == null) return;
         if (playMusic && !string.IsNullOrEmpty(musicStateName)) audio.SetMusicState(musicStateName);
     }
 
     protected virtual void ConfigureAmbiance()
     {
-        var audio = LevelAudioManager.Instance;
+        var audio = BackgroundAudioManager.Instance;
         if (audio == null) return;
         if (playAmbiance && !string.IsNullOrEmpty(ambianceStateName)) audio.SetAmbianceState(ambianceStateName);
     }

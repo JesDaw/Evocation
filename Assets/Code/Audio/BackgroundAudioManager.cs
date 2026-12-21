@@ -3,12 +3,13 @@ using FMODUnity;
 using FMOD.Studio;
 using System.Collections.Generic;
 
-public class LevelAudioManager : MonoBehaviour
+public class BackgroundAudioManager : MonoBehaviour
 {
-    public static LevelAudioManager Instance { get; private set; }
+    public static BackgroundAudioManager Instance { get; private set; }
     
-    [Header("FMOD Events Source")]
-    [SerializeField] FModEvents fmodEvents;
+    [Header("FMOD Events")]
+    [SerializeField] EventReference music;
+    [SerializeField] EventReference ambiance;
     
     [Header("Music Configuration")]
     [SerializeField] string musicParameterName = "MountainLevelPhases";
@@ -45,7 +46,6 @@ public class LevelAudioManager : MonoBehaviour
         public string stateName;
         public float parameterValue;
     }
-    
     void Awake()
     {
         if (Instance != null && Instance != this)
@@ -54,11 +54,6 @@ public class LevelAudioManager : MonoBehaviour
             return;
         }
         Instance = this;
-        
-        if (fmodEvents == null)
-        {
-            fmodEvents = FModEvents.instance;
-        }
         
         BuildStateLookup();
     }
@@ -70,6 +65,7 @@ public class LevelAudioManager : MonoBehaviour
     
     void OnDestroy()
     {
+        if (Instance != this) return;
         CleanupAudio();
         
         if (Instance == this)
@@ -94,39 +90,27 @@ public class LevelAudioManager : MonoBehaviour
         
         if (showDebugLogs)
         {
-            Debug.Log($"[LevelAudioManager] Registered {musicStates.Count} music states and {ambianceStates.Count} ambiance states");
+            Debug.Log($"[BackgroundAudioManager] Registered {musicStates.Count} music states and {ambianceStates.Count} ambiance states");
         }
     }
     
     private void InitializeAudio()
     {
-        if (fmodEvents == null)
+        if (!music.IsNull)
         {
-            Debug.LogError("[LevelAudioManager] FModEvents not found! Make sure FModEvents GameObject exists in the scene.");
-            return;
-        }
-        
-        if (!fmodEvents.music.IsNull)
-        {
-            musicInstance = RuntimeManager.CreateInstance(fmodEvents.music);
+            musicInstance = RuntimeManager.CreateInstance(music);
             if(StartMusicOnAwake) StartMusic();
-            if (showDebugLogs) Debug.Log("[LevelAudioManager] Music system initialized");
+            if (showDebugLogs) Debug.Log("[BackgroundAudioManager] Music system initialized");
         }
-        else
-        {
-            Debug.LogWarning("[LevelAudioManager] Music event reference not set in FModEvents!");
-        }
+
         
-        if (!fmodEvents.ambiance.IsNull)
+        if (!ambiance.IsNull)
         {
-            ambienceInstance = RuntimeManager.CreateInstance(fmodEvents.ambiance);
+            ambienceInstance = RuntimeManager.CreateInstance(ambiance);
             if(StartAmbianceOnAwake) StartAmbience();
-            if (showDebugLogs) Debug.Log("[LevelAudioManager] Ambience initialized");
+            if (showDebugLogs) Debug.Log("[BackgroundAudioManager] Ambience initialized");
         }
-        else
-        {
-            Debug.LogWarning("[LevelAudioManager] Ambience event reference not set in FModEvents!");
-        }
+
     }
     
     private void CleanupAudio()
@@ -150,7 +134,7 @@ public class LevelAudioManager : MonoBehaviour
     {
         if (!musicInstance.isValid())
         {
-            Debug.LogWarning("[LevelAudioManager] Music instance is not valid!");
+            Debug.LogWarning("[BackgroundAudioManager] Music instance is not valid!");
             return;
         }
         
@@ -160,7 +144,7 @@ public class LevelAudioManager : MonoBehaviour
             musicInstance.setParameterByName(musicParameterName, value);
             
             if (showDebugLogs)
-                Debug.Log($"[LevelAudioManager] Music state set to: {stateName} (value: {value})");
+                Debug.Log($"[BackgroundAudioManager] Music state set to: {stateName} (value: {value})");
             
             if (!musicIsPlaying)
             {
@@ -169,7 +153,7 @@ public class LevelAudioManager : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning($"[LevelAudioManager] Music state '{stateName}' not found in mappings! Available states: {string.Join(", ", musicStateValues.Keys)}");
+            Debug.LogWarning($"[BackgroundAudioManager] Music state '{stateName}' not found in mappings! Available states: {string.Join(", ", musicStateValues.Keys)}");
         }
     }
 
@@ -179,14 +163,14 @@ public class LevelAudioManager : MonoBehaviour
     {
         if (!musicInstance.isValid())
         {
-            Debug.LogWarning("[LevelAudioManager] Music instance is not valid!");
+            Debug.LogWarning("[BackgroundAudioManager] Music instance is not valid!");
             return;
         }
         
         musicInstance.setParameterByName(musicParameterName, value);
         
         if (showDebugLogs)
-            Debug.Log($"[LevelAudioManager] Music parameter set to: {value}");
+            Debug.Log($"[BackgroundAudioManager] Music parameter set to: {value}");
         
         if (!musicIsPlaying)
         {
@@ -198,7 +182,7 @@ public class LevelAudioManager : MonoBehaviour
     {
         if (!musicInstance.isValid())
         {
-            Debug.LogWarning("[LevelAudioManager] Music instance is not valid!");
+            Debug.LogWarning("[BackgroundAudioManager] Music instance is not valid!");
             return;
         }
         
@@ -208,7 +192,7 @@ public class LevelAudioManager : MonoBehaviour
             musicIsPlaying = true;
             
             if (showDebugLogs)
-                Debug.Log("[LevelAudioManager] Music started");
+                Debug.Log("[BackgroundAudioManager] Music started");
         }
     }
     
@@ -220,7 +204,7 @@ public class LevelAudioManager : MonoBehaviour
         musicIsPlaying = false;
         
         if (showDebugLogs)
-            Debug.Log($"[LevelAudioManager] Music stopped ({stopMode})");
+            Debug.Log($"[BackgroundAudioManager] Music stopped ({stopMode})");
     }
     public void PauseMusic(bool pause)
     {
@@ -229,7 +213,7 @@ public class LevelAudioManager : MonoBehaviour
         musicInstance.setPaused(pause);
         
         if (showDebugLogs)
-            Debug.Log($"[LevelAudioManager] Music {(pause ? "paused" : "resumed")}");
+            Debug.Log($"[BackgroundAudioManager] Music {(pause ? "paused" : "resumed")}");
     }
     
     public string GetCurrentMusicState()
@@ -250,7 +234,7 @@ public class LevelAudioManager : MonoBehaviour
     {   
         if (!ambienceInstance.isValid())
         {
-            Debug.LogWarning("[LevelAudioManager] Ambience Instance instance is not valid!");
+            Debug.LogWarning("[BackgroundAudioManager] Ambience Instance instance is not valid!");
             return;
         }
         
@@ -260,7 +244,7 @@ public class LevelAudioManager : MonoBehaviour
             ambienceInstance.setParameterByName(ambianceParameterName, value);
             
             if (showDebugLogs)
-                Debug.Log($"[LevelAudioManager] Ambiance state set to: {stateName} (value: {value})");
+                Debug.Log($"[BackgroundAudioManager] Ambiance state set to: {stateName} (value: {value})");
             
             if (!ambianceIsPlaying)
             {
@@ -269,7 +253,7 @@ public class LevelAudioManager : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning($"[LevelAudioManager] Music state '{stateName}' not found in mappings! Available states: {string.Join(", ", ambianceStateValues.Keys)}");
+            Debug.LogWarning($"[BackgroundAudioManager] Ambiance state '{stateName}' not found in mappings! Available states: {string.Join(", ", ambianceStateValues.Keys)}");
         }
     }
 
@@ -277,16 +261,16 @@ public class LevelAudioManager : MonoBehaviour
     {
         if (!ambienceInstance.isValid())
         {
-            Debug.LogWarning("[LevelAudioManager] Music instance is not valid!");
+            Debug.LogWarning("[BackgroundAudioManager] Ambience instance is not valid!");
             return;
         }
         
         ambienceInstance.setParameterByName(ambianceParameterName, value);
         
         if (showDebugLogs)
-            Debug.Log($"[LevelAudioManager] Music parameter set to: {value}");
+            Debug.Log($"[BackgroundAudioManager] Ambiance parameter set to: {value}");
         
-        if (!musicIsPlaying)
+        if (!ambianceIsPlaying)
         {
             StartAmbience();
         }
@@ -294,10 +278,11 @@ public class LevelAudioManager : MonoBehaviour
 
     public void StartAmbience()
     {
-        if (ambienceInstance.isValid())
+        if (ambienceInstance.isValid() && !ambianceIsPlaying)
         {
             ambienceInstance.start();
-            if (showDebugLogs) Debug.Log("[LevelAudioManager] Ambience started");
+            ambianceIsPlaying = true;
+            if (showDebugLogs) Debug.Log("[BackgroundAudioManager] Ambience started");
         }
     }
     
@@ -306,7 +291,8 @@ public class LevelAudioManager : MonoBehaviour
         if (ambienceInstance.isValid())
         {
             ambienceInstance.stop(stopMode);
-            if (showDebugLogs) Debug.Log($"[LevelAudioManager] Ambience stopped ({stopMode})");
+            ambianceIsPlaying = false;
+            if (showDebugLogs) Debug.Log($"[BackgroundAudioManager] Ambience stopped ({stopMode})");
         }
     }
     
@@ -315,29 +301,7 @@ public class LevelAudioManager : MonoBehaviour
         if (ambienceInstance.isValid())
         {
             ambienceInstance.setPaused(pause);
-            if (showDebugLogs) Debug.Log($"[LevelAudioManager] Ambience {(pause ? "paused" : "resumed")}");
-        }
-    }
-    
-    #endregion
-    
-    #region One-Shot Sounds
-    
-    public void PlayOneShot(EventReference sound, Vector3 worldPosition)
-    {
-        RuntimeManager.PlayOneShot(sound, worldPosition);
-    }
-    
-    public void PlayOneShot(EventReference sound)
-    {
-        RuntimeManager.PlayOneShot(sound);
-    }
-    
-    public void PlayMenuClick()
-    {
-        if (fmodEvents != null && !fmodEvents.menuClick.IsNull)
-        {
-            PlayOneShot(fmodEvents.menuClick);
+            if (showDebugLogs) Debug.Log($"[BackgroundAudioManager] Ambience {(pause ? "paused" : "resumed")}");
         }
     }
     

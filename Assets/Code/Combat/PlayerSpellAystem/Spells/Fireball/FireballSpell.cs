@@ -66,7 +66,7 @@ public class FireballSpell : SpellDefinition
                 }
                 if (!audioPlayed && elapsed >= audioDelay) 
                 {
-                    FModAudioManager.instance.PlaySoundByName(castSoundName);
+                    castSound?.Play();
                     audioPlayed = true;
                 }
 
