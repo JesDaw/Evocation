@@ -17,6 +17,14 @@ public class SpawnObjects : MonoBehaviour
 
     [Header("References")]
     [SerializeField] GameObject cpuPrefab;
+
+    [Header("CPU Minimap Icons")]
+    [SerializeField] Sprite enemyMiniMapIcon;
+    [SerializeField] Sprite allyMiniMapIcon;
+
+    [Header("CPU Zone Anchors")]
+    [SerializeField] Vector3 enemyEffectZoneLocalPosition = new Vector3(0f, 0.8f, 0f);
+    [SerializeField] Vector3 allyEffectZoneLocalPosition = new Vector3(0f, -0.785f, 0f);
     [SerializeField] Transform cpuContainer;
     [SerializeField] Transform playerContainer;
     [SerializeField] Transform spawnLocation;
@@ -245,7 +253,12 @@ public class SpawnObjects : MonoBehaviour
         string unitTag = enemySpawner ? "Enemy" : "Allies";
         spawnedUnit.tag = unitTag;
 
-        SetCharacterLayer(spawnedUnit);
+        ApplyCpuSpawnPresentation(
+            spawnedUnit,
+            enemySpawner,
+            enemySpawner ? enemyMiniMapIcon : allyMiniMapIcon,
+            enemySpawner ? enemyEffectZoneLocalPosition : allyEffectZoneLocalPosition
+        );
         RandomizeAppearancePosition(spawnedUnit);
         ApplySpawnTint(spawnedUnit, unitTint, unitTintStrength);
 
@@ -262,6 +275,70 @@ public class SpawnObjects : MonoBehaviour
     }
 
     #endregion
+
+    public static void ApplyCpuSpawnPresentation(
+        GameObject unit,
+        bool isEnemy,
+        Sprite miniMapIcon,
+        Vector3 effectZoneLocalPosition)
+    {
+        if (unit == null) return;
+
+        SetCpuTeamLayer(unit, isEnemy);
+
+        // The original enemy prefab's Rig used a 180-degree X rotation while
+        // the friend prefab's Rig was unrotated. Keep that distinction on the
+        // shared prefab so child and fallback rigs stay upright for both teams.
+        Transform rigTransform = unit.transform.Find("Appearance/Rig");
+        if (rigTransform != null)
+            rigTransform.localRotation = isEnemy
+                ? Quaternion.Euler(180f, 0f, 0f)
+                : Quaternion.identity;
+        else
+            Debug.LogWarning($"[SpawnObjects] Appearance/Rig is missing on {unit.name}.");
+
+        Transform iconTransform = unit.transform.Find("MiniMapIcon");
+        SpriteRenderer iconRenderer = iconTransform != null
+            ? iconTransform.GetComponent<SpriteRenderer>()
+            : null;
+
+        if (iconTransform != null)
+            iconTransform.gameObject.tag = isEnemy ? "Enemy" : "Allies";
+
+        if (iconRenderer != null && miniMapIcon != null)
+            iconRenderer.sprite = miniMapIcon;
+        else if (iconRenderer == null)
+            Debug.LogWarning($"[SpawnObjects] MiniMapIcon SpriteRenderer is missing on {unit.name}.");
+
+        Transform effectZoneLocation = unit.transform.Find("Appearance/PersistentParticleParent/EffectZoneLocation");
+        if (effectZoneLocation != null)
+            effectZoneLocation.localPosition = effectZoneLocalPosition;
+        else
+            Debug.LogWarning($"[SpawnObjects] EffectZoneLocation is missing on {unit.name}.");
+    }
+
+    public static void SetCpuTeamLayer(GameObject unit, bool isEnemy)
+    {
+        if (unit == null) return;
+
+        string layerName = isEnemy ? ENEMY_MID_LAYER : ALLIES_MID_LAYER;
+        int layer = LayerMask.NameToLayer(layerName);
+
+        if (layer == -1)
+        {
+            Debug.LogError($"Layer '{layerName}' not found in project settings.");
+            return;
+        }
+
+        foreach (Transform child in unit.GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name != "MiniMapIcon")
+                child.gameObject.layer = layer;
+
+            if (child.gameObject.tag == "Enemy" || child.gameObject.tag == "Allies")
+                child.gameObject.tag = isEnemy ? "Enemy" : "Allies";
+        }
+    }
 
     #region Player Spawning
 
