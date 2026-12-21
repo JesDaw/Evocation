@@ -7,6 +7,12 @@ public class ScoutingState : LevelState
 {
     [Header("Scouting Configuration")]
     [SerializeField] private string confirmationUIName = "ConfirmationUI";
+    [Header("Audio")]
+    [SerializeField] SoundEffect pauseSound;
+    [SerializeField] SoundEffect engageSound;
+    [SerializeField] SoundEffect openCharacterSelectSound;
+    [SerializeField] SoundEffect closeCharacterSelectSound;
+    [SerializeField] SoundEffect backSound;
 
     bool confirmationUIActive = false;
     bool characterSelectIsOpen = false;
@@ -61,14 +67,14 @@ public class ScoutingState : LevelState
             GlobalInputManager.Instance.SetMode(InputMode.EngaugeScreen);
             confirmationUIActive = true;
             characterSelectIsOpen = false;
-            FModAudioManager.instance.PlaySoundByName("pauseGame");
+            pauseSound?.Play();
             
         }
     }
 
     public override void StartBattle()
     {
-        FModAudioManager.instance.PlaySoundByName("engageInBattle");
+        engageSound?.Play();
         context.TransitionToNextState();
     }
     
@@ -84,7 +90,7 @@ public class ScoutingState : LevelState
 
         if (!characterSelectIsOpen)
         {
-            FModAudioManager.instance.PlaySoundByName("openCharacterSelect");
+            openCharacterSelectSound?.Play();
             context.SceneManager.Activate("LoadoutSelectUI", true);
             characterSelectIsOpen = true;
 
@@ -93,7 +99,7 @@ public class ScoutingState : LevelState
         }
         else
         {
-            FModAudioManager.instance.PlaySoundByName("closeCharacterSelect");
+            closeCharacterSelectSound?.Play();
             context.SceneManager.Activate(sceneActivityName, true);
             characterSelectIsOpen = false;
             GlobalInputManager.Instance.DisableCursor();
@@ -104,7 +110,7 @@ public class ScoutingState : LevelState
     public override void Wait()
     {
         if (!confirmationUIActive) return;
-        FModAudioManager.instance.PlaySoundByName("backToScouting");
+        backSound?.Play();
         context.SceneManager.Activate("LoadoutSelectUI", true);
         GlobalInputManager.Instance.SetMode(InputMode.CharacterSelecting);
         confirmationUIActive = false;

@@ -14,7 +14,7 @@ public class ResourceSpawner : MonoBehaviour
     int originalMaxResourceAmount = 11;
     public ResourceType resourceType;
     ResourceType originalResourceType;
-    [SerializeField] string collectionSound = "spawnTroop";
+    [SerializeField] SoundEffect collectionSound;
     [SerializeField] bool DebugLogs;
     [Range(1,1.5f)] public float AIWeight;
     bool resourceIsCollectable = false;
@@ -108,7 +108,7 @@ public class ResourceSpawner : MonoBehaviour
 
     void CollectResource()
     {
-        FModAudioManager.instance.PlaySoundByName(collectionSound);
+        collectionSound?.Play();
         collectEffect.Play();
 
         if (resourceType == ResourceType.Mana) ManaSystem.Instance.IncreaseMana(Random.Range(minResourceAmount, maxResourceAmount));

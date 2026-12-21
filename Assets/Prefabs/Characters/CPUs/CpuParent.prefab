@@ -505,8 +505,46 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ae0d9a0d53bb534398da044ca760a04, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CodeAssembly::AnimationEventsController
+  attackSound:
+    sound:
+      Guid:
+        Data1: 981391838
+        Data2: 1201122043
+        Data3: 2134317247
+        Data4: -435119960
+      Path: event:/SFX/GamePlay/Combat/Melee/Swing
+    minDistance: 1
+    maxDistance: 15
+    setParameter: 1
+    parameterName: Volume
+    parameterValue: 1
+  woodStepSound:
+    sound:
+      Guid:
+        Data1: -867720635
+        Data2: 1121477946
+        Data3: -1605929568
+        Data4: 1014911585
+      Path: event:/SFX/GamePlay/Footsteps/FootStep wood
+    minDistance: 1
+    maxDistance: 15
+    setParameter: 1
+    parameterName: Volume
+    parameterValue: 1
+  stoneStepSound:
+    sound:
+      Guid:
+        Data1: 198277687
+        Data2: 1101601563
+        Data3: 1564439714
+        Data4: 1172320061
+      Path: event:/SFX/GamePlay/Footsteps/FootStep rock
+    minDistance: 1
+    maxDistance: 15
+    setParameter: 1
+    parameterName: Volume
+    parameterValue: 1
 --- !u!1 &2066999139884512206
-GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -893,8 +931,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497bdc4168874ba99c8180ca3dbd99e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CodeAssembly::DamageHandler
+  takeDamageSound:
+    sound:
+      Guid:
+        Data1: 1418206704
+        Data2: 1177772398
+        Data3: 480952973
+        Data4: -148912483
+      Path: event:/SFX/GamePlay/Combat/Melee/hit
+    minDistance: 1
+    maxDistance: 15
+    setParameter: 1
+    parameterName: Volume
+    parameterValue: 1
 --- !u!1 &2461844580367727198
-GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}

@@ -128,6 +128,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70439bdb02c879e4d8fa1ac9d688bef4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CodeAssembly::Projectile
+  shootSound:
+    sound:
+      Guid:
+        Data1: -85266321
+        Data2: 1319526661
+        Data3: 852676535
+        Data4: -1303597671
+      Path: event:/SFX/GamePlay/Combat/Projectiles/FireballLaunch
+    minDistance: 1
+    maxDistance: 15
+    setParameter: 1
+    parameterName: Volume
+    parameterValue: 1
+  hitSound:
+    sound:
+      Guid:
+        Data1: -833630119
+        Data2: 1216650495
+        Data3: -1405660796
+        Data4: -1623752896
+      Path: event:/SFX/GamePlay/Combat/Projectiles/Fireballhit
+    minDistance: 1
+    maxDistance: 15
+    setParameter: 1
+    parameterName: Volume
+    parameterValue: 1
   ProjectileImpact: {fileID: 6554938041221243992, guid: 5354ebfc359edb64c81fff0d9ac8a079, type: 3}
 --- !u!1 &2799515701041914334
 GameObject:

@@ -8,7 +8,7 @@ public class CharacterDialogueInfo : ScriptableObject
     public string CharacterName;
     public Color nameColor;
     public Color textColor;
-    public string Voice = "dialogueType"; 
+    public SoundEffect Voice;
     [Range(.0001f, 1f)] public float TextSpeed = .05f; 
     [Header("Font")]
     public TMP_FontAsset fontAsset;

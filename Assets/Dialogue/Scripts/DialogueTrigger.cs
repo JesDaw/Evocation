@@ -8,7 +8,7 @@ public class DialogueTrigger : MonoBehaviour // multiple pages
     [SerializeField] public DialogueChoice[] EndOfLines;
     public UltEvents.UltEvent DefultEvent;
     [Tooltip("Fired by <?Name> tags in this trigger's lines, at that exact character (e.g. <?door>). " +
-        "face, body and sound are built in and handled by DialogueManager.")]
+        "face and body are built in and handled by DialogueManager.")]
     public List<DialogueTextEvent> TextEvents = new List<DialogueTextEvent>();
 
     void Start()

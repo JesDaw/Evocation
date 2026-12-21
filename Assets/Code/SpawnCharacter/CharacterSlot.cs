@@ -13,6 +13,7 @@ public class CharacterSlot : MonoBehaviour
     [Header("Player Only Stuff (Leave blank for CPU slots!)")]
     [SerializeField] GameObject playerPrefab;
     [SerializeField] ScriptableStats PlayerStats;
+    [SerializeField] SoundEffect defaultSpawnSound;
 
     [Header("Debug")]
     [SerializeField] bool showDebugLogs = true;
@@ -271,7 +272,8 @@ public class CharacterSlot : MonoBehaviour
         {
             nextSpawnableTime = Time.time + characterStats._spawnCooldown;
             cooldownFinished = false;
-            FModAudioManager.instance.PlaySoundByName("spawnTroop");
+            if (characterStats.spawnSound != null) characterStats.spawnSound.Play();
+            else defaultSpawnSound?.Play();
             if (showDebugLogs) Debug.Log($"Player spawned: {characterStats.name}");
         }
     }

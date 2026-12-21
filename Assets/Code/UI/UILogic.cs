@@ -9,6 +9,10 @@ public class UILogic : MonoBehaviour
     [SerializeField] int SceneToLoad;
     [SerializeField] bool DebugLogs;
     [SerializeField] SceneActivityManager sceneMgr;
+    [Header("Audio")]
+    [SerializeField] SoundEffect resumeSound;
+    [SerializeField] SoundEffect pauseSound;
+    [SerializeField] SoundEffect menuClickSound;
 
     public static bool GameIsPaused = false;
     //public static UnityEvent PauseEvent, ResumeEvent;
@@ -85,7 +89,7 @@ public class UILogic : MonoBehaviour
         if(DebugLogs) Debug.Log($"Game is paused was {GameIsPaused} when trying to resume");
         if (GameIsPaused)
         {
-            FModAudioManager.instance.PlaySoundByName("resumeGame");
+            resumeSound?.Play();
             sceneMgr.ActivateAnchorSA();
             // Time.timeScale = 1;
             toggleMenuPaused();
@@ -98,7 +102,7 @@ public class UILogic : MonoBehaviour
     void Pause()
     {
         
-        FModAudioManager.instance.PlaySoundByName("pauseGame");
+        pauseSound?.Play();
         sceneMgr.Activate("Pause", false);
         // Time.timeScale = 0;
         toggleMenuPaused();
@@ -149,7 +153,7 @@ public class UILogic : MonoBehaviour
 
     public void ButtonSound()
     {
-        FModAudioManager.instance.PlaySoundByName("menuClick");
+        menuClickSound?.Play();
     }
 
     public void QuitGame() 

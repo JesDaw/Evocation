@@ -22,6 +22,9 @@ public class Projectile : MonoBehaviour
     float distanceToDestroy = 0.5f;
 
     [SerializeField] GameObject ProjectileImpact;
+    [Header("Audio")]
+    [SerializeField] SoundEffect shootSound;
+    [SerializeField] SoundEffect hitSound;
 
     // 7-argument overload for backwards compatibility if called elsewhere
     public void InitializeProjectile(
@@ -72,15 +75,7 @@ public class Projectile : MonoBehaviour
         float xDistanceToTarget = lastKnownTargetPos.x - startPoint.x;
         this.trajectoryMaxRelativeHeight = Mathf.Abs(xDistanceToTarget) * maxHeight;
 
-        // Guard against missing FModAudioManager in certain scenes
-        if (FModAudioManager.instance != null)
-        {
-            FModAudioManager.instance.PlaySoundByName("shootFireball", transform.position, 1f, 15f, "Volume", 1f);
-        }
-        else
-        {
-            Debug.LogWarning("[Projectile] FModAudioManager.instance is NULL in this scene. Skipping spawn sound.");
-        }
+        shootSound?.Play(transform.position);
 
         StartCoroutine(ProjectileCycle());
     }
@@ -195,10 +190,7 @@ public class Projectile : MonoBehaviour
             Destroy(explosion, 3f);
         }
 
-        if (FModAudioManager.instance != null)
-        {
-            FModAudioManager.instance.PlaySoundByName("fireballHit", transform.position, 1f, 15f, "Volume", 1f);
-        }
+        hitSound?.Play(transform.position);
 
         onHitAction?.Invoke(stats);
     }
