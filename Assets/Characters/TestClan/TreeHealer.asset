@@ -13,29 +13,49 @@ MonoBehaviour:
   m_Name: TreeHealer
   m_EditorClassIdentifier: 
   characterData:
-    spawnSound: null
+    characterName: 
+    RelationshipClanID: 0
+    RelationshipLevelRequironment: 0
+    description: 
+    portrait: {fileID: 0}
+    headshot: {fileID: 0}
+    soundEffect:
+      sound:
+        Guid:
+          Data1: 0
+          Data2: 0
+          Data3: 0
+          Data4: 0
+        Path: 
+      minDistance: 1
+      maxDistance: 15
+      setParameter: 0
+      parameterName: Volume
+      parameterValue: 1
+    spawnSound:
+      sound:
+        Guid:
+          Data1: 0
+          Data2: 0
+          Data3: 0
+          Data4: 0
+        Path: 
+      minDistance: 1
+      maxDistance: 15
+      setParameter: 0
+      parameterName: Volume
+      parameterValue: 1
   valueAndLevelBreakdown:
+    _spawnCost: 0
     _spawnCooldown: 0
-    Level_Total: 0.85412544
-    Level_Discrepancy: -4.1458745
-    _CalculatedPower: 0.85412544
-    _ValueDiscrepancy: -4.1458745
+    Level_Total: 4.0457067
+    Level_Discrepancy: 4.0457067
+    _CalculatedPower: 4.0457067
+    _ValueDiscrepancy: 4.0457067
     Attack: 0
     Defense: 0
     SpaceControl: 0
     AttackFrequency: 0
-  _AttackDamage: 3
-  _KnockBackDamage: 1
-  _MoveSpeed: 1
-  _MaxHealth: 10
-  _KnockBackMaxHealth: 1
-  _HorizontalRange: 1
-  _VerticalRange: 2
-  _ExtraEndlag: 0
-  _ActionCooldown: 1
-  _KnockBackVelocity: 5
-  _KnockBackAngle: 45
-  combatActions: []
   visualsAndAnimation:
     _animator: {fileID: 0}
     _Sprites: []
@@ -48,3 +68,20 @@ MonoBehaviour:
     level: 1
     xp_to_next_lvl: 100
     ExpCostMultiplier: 0.5
+  _AttackDamage: 3
+  _KnockBackDamage: 1
+  _MoveSpeed: 1
+  _MaxHealth: 10
+  _KnockBackMaxHealth: 1
+  _HorizontalRange: 1
+  _VerticalRange: 2
+  _EngagementDetectionRange: 0
+  _ExtraEndlag: 0
+  _ActionCooldown: 1
+  _KnockBackVelocity: 5
+  _KnockBackAngle: 45
+  legacyCombatActions: []
+  selectableCombatActions: []
+  references:
+    version: 2
+    RefIds: []

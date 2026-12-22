@@ -14,6 +14,13 @@ public class SpawnProjectile : SpecialProjectile
     public UnityEvent<GameObject> onSpawn;
     [SerializeField] bool DebugLogs;
 
+    public ScriptableStats SpawnStats => spawnStats;
+    public GameObject CpuPrefab => cpuPrefab;
+    public Sprite EnemyMiniMapIcon => enemyMiniMapIcon;
+    public Sprite AllyMiniMapIcon => allyMiniMapIcon;
+    public Vector3 EnemyEffectZoneLocalPosition => enemyEffectZoneLocalPosition;
+    public Vector3 AllyEffectZoneLocalPosition => allyEffectZoneLocalPosition;
+
     //this script holds some code for enemyspawning but it doesn't uses it,
     //if you want to clean it up feel free to do so :D
 

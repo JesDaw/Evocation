@@ -18,6 +18,7 @@ public class Stats : MonoBehaviour
     [HideInInspector] public float _ActionCooldown;
     [HideInInspector] public Vector2 _AttackRange;
     [HideInInspector] public float _HorizontalRange;
+    [HideInInspector] public float _EngagementDetectionRange;
 
     [HideInInspector] public bool _IsAOE;
     [HideInInspector] public int _MaxAOETargets;
@@ -158,9 +159,10 @@ public class Stats : MonoBehaviour
         //Debug.Log($"[Stats] {gameObject.name} initialized: tag={tag}, targetTags=[{string.Join(",", targetTags)}], _Enemy={_Enemy}, _CastSpeedMultiplier={_CastSpeedMultiplier}");
 
         _HorizontalRange = scriptableStats._HorizontalRange;
+        _EngagementDetectionRange = scriptableStats.GetEngagementDetectionRange();
         _AttackRange = new Vector2(scriptableStats._HorizontalRange, scriptableStats._VerticalRange);
 
-        _CombatActions = new List<CombatAction>(scriptableStats.combatActions);
+        _CombatActions = new List<CombatAction>(scriptableStats.CombatActions);
         _ActionCooldownTimers = new List<float>(new float[_CombatActions.Count]);
         _CastSpeedMultiplier = 1f;
 

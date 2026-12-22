@@ -113,9 +113,10 @@ namespace AIDecisionTrace
             };
 
             int actionCount = 0;
-            if (s.combatActions != null)
-                for (int i = 0; i < s.combatActions.Count; i++)
-                    if (s.combatActions[i] != null) actionCount++;
+            List<CombatAction> combatActions = s.CombatActions;
+            if (combatActions != null)
+                for (int i = 0; i < combatActions.Count; i++)
+                    if (combatActions[i] != null) actionCount++;
             u.combatActionCount = actionCount;
 
             // ---- AI model: the same calls ExpectedOutcomeCalculator.BuildCandidateProfile makes ----
@@ -129,7 +130,7 @@ namespace AIDecisionTrace
             u.aiKnockbackDamage = p.KBD;
             u.aiKnockbackDurability = p.KBH;
             u.aiMaxTargets = p.MaxTargets;
-            u.aiIsAoe = PowerMath.IsAOE(s.combatActions);
+            u.aiIsAoe = PowerMath.IsAOE(combatActions);
             u.utilityPower = PowerMath.GetUtilityPower(s);
 
             // ---- balance simulator approximations (existing public static helpers) ----
@@ -140,7 +141,7 @@ namespace AIDecisionTrace
             u.balsimStoppingRange = BalanceSimulationRunner.GetTrueStoppingRange(s);
 
             // ---- action properties (only members already referenced by PowerMath) ----
-            CombatAction primary = PowerMath.GetPrimaryOffensiveAction(s.combatActions);
+            CombatAction primary = PowerMath.GetPrimaryOffensiveAction(combatActions);
             u.hasPrimaryAction = primary != null;
             if (primary != null)
             {
@@ -151,7 +152,7 @@ namespace AIDecisionTrace
                 u.primaryScalesWithUserStats = primary.ScaleEffectsWithUsersStats;
                 u.primaryMaxTargetsRaw = primary.maxTargets;
                 u.primaryMaxTargetsNormalized = PowerMath.NormalizeMaxTargets(primary);
-                u.primaryUseProjectile = primary.UseProjectile;
+                u.primaryUseProjectile = primary.IsProjectileDelivery;
                 u.primaryHasZoneData = primary.zoneData != null;
                 u.primaryPriority = (float)primary.priority;
                 u.primaryCastCooldown = primary.castCooldown;
@@ -163,7 +164,7 @@ namespace AIDecisionTrace
                 u.primaryKind = "None";
             }
 
-            CombatAction stopping = PowerMath.GetStoppingRangeAction(s.combatActions) ?? primary;
+            CombatAction stopping = PowerMath.GetStoppingRangeAction(combatActions) ?? primary;
             u.hasStoppingAction = stopping != null;
             if (stopping != null)
             {

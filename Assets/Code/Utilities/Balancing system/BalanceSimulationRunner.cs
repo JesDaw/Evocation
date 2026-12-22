@@ -403,7 +403,8 @@ public class BalanceSimulationRunner : MonoBehaviour
         {
             ScriptableStats clone = Instantiate(anchorUnit);
             clone.name = $"Synthetic_{i + 1:000}";
-            clone.combatActions = CloneCombatActions(anchorUnit.combatActions);
+            clone.selectableCombatActions = CloneCombatActions(anchorUnit.CombatActions);
+            clone.legacyCombatActions = new List<CombatAction>();
             float hpMult       = RandomLogMultiplier(_syntheticRandom, 0.45f, 2.6f);
             float attackMult   = RandomLogMultiplier(_syntheticRandom, 0.50f, 3.0f);
             float cooldownMult = RandomLogMultiplier(_syntheticRandom, 0.65f, 2.5f);
@@ -420,6 +421,9 @@ public class BalanceSimulationRunner : MonoBehaviour
             clone._AttackDamage       = Mathf.Max(3, Mathf.RoundToInt(anchorUnit._AttackDamage * attackMult));
             clone._ActionCooldown     = Mathf.Max(0.2f, anchorUnit._ActionCooldown * cooldownMult);
             clone._HorizontalRange    = Mathf.Max(0.5f, anchorUnit._HorizontalRange * rangeMult);
+            clone._EngagementDetectionRange = anchorUnit._EngagementDetectionRange > 0f
+                ? Mathf.Max(0f, anchorUnit._EngagementDetectionRange * rangeMult)
+                : 0f;
             clone._MoveSpeed          = Mathf.Max(0.8f, anchorUnit._MoveSpeed * moveMult);
             clone._KnockBackDamage    = Mathf.Max(0f, anchorUnit._KnockBackDamage * kbDamageMult);
             clone._KnockBackMaxHealth = Mathf.Max(5f, anchorUnit._KnockBackMaxHealth * kbHealthMult);
@@ -437,31 +441,7 @@ public class BalanceSimulationRunner : MonoBehaviour
         foreach (CombatAction a in source)
         {
             if (a == null) { clones.Add(null); continue; }
-            clones.Add(new CombatAction
-            {
-                actionName = a.actionName,
-                priority = a.priority,
-                definesStoppingRange = a.definesStoppingRange,
-                rangePercent = a.rangePercent,
-                extendsForward = a.extendsForward,
-                targetFriendly = a.targetFriendly,
-                includeSelf = a.includeSelf,
-                targetCondition = a.targetCondition,
-                maxTargets = a.maxTargets,
-                castCooldown = a.castCooldown,
-                ScaleEffectsWithUsersStats = a.ScaleEffectsWithUsersStats,
-                healthChangePercent = a.healthChangePercent,
-                knockbackPercent = a.knockbackPercent,
-                zoneSpawnPosition = a.zoneSpawnPosition,
-                ZoneTargetsEnemies = a.ZoneTargetsEnemies,
-                UseProjectile = a.UseProjectile,
-                projectileSettings = a.projectileSettings,
-                effectsOnHit = a.effectsOnHit != null ? new List<StatusEffect>(a.effectsOnHit) : new List<StatusEffect>(),
-                zoneData = a.zoneData,
-                zoneSticky = a.zoneSticky,
-                excludeCasterFromZone = a.excludeCasterFromZone,
-                applicationMode = a.applicationMode
-            });
+            clones.Add(a.Clone());
         }
         return clones;
     }
@@ -1854,7 +1834,8 @@ public class BalanceSimulationRunner : MonoBehaviour
                     float speed = Mathf.Lerp(speedSweepMinimum, speedSweepMaximum, step / (float)(steps - 1));
                     ScriptableStats variant = Instantiate(baseProfiles[p]);
                     variant.name = "SpeedIsolation_" + p + "_" + step;
-                    variant.combatActions = CloneCombatActions(baseProfiles[p].combatActions);
+                    variant.selectableCombatActions = CloneCombatActions(baseProfiles[p].CombatActions);
+                    variant.legacyCombatActions = new List<CombatAction>();
                     variant._MoveSpeed = speed;
                     tempClones.Add(variant);
                     _trialRandom = new System.Random(trialJitterSeed);
@@ -1955,9 +1936,10 @@ public class BalanceSimulationRunner : MonoBehaviour
     {
         if (stats == null) return 0.5f;
         float maxReach = 0f;
-        if (stats.combatActions != null)
+        List<CombatAction> actions = stats.CombatActions;
+        if (actions != null)
         {
-            foreach (CombatAction action in stats.combatActions)
+            foreach (CombatAction action in actions)
             {
                 if (action == null || action.targetFriendly || action.maxTargets <= 0) continue;
                 float radius = Mathf.Max(0f, stats._HorizontalRange * action.rangePercent);
@@ -1989,7 +1971,7 @@ public class BalanceSimulationRunner : MonoBehaviour
     /// </summary>
     public static float GetEffectiveCombatCycleSeconds(ScriptableStats s)
     {
-        var primary = PowerMath.GetPrimaryOffensiveAction(s.combatActions);
+        var primary = PowerMath.GetPrimaryOffensiveAction(s.CombatActions);
         float castMult = primary != null ? primary.castCooldown : 1f;
         float startupSec = s._AnimationStartupTime / 1000f;
         float recoverySec = s._AnimationRecoveryTime / 1000f;
@@ -2005,30 +1987,7 @@ public class BalanceSimulationRunner : MonoBehaviour
     public static float GetTrueStoppingRange(ScriptableStats s)
     {
         if (s == null) return 0f;
-        if (s.combatActions == null || s.combatActions.Count == 0) return Mathf.Max(0f, s._HorizontalRange);
-
-        bool anyDefined = false;
-        foreach (CombatAction action in s.combatActions)
-            if (action != null && action.definesStoppingRange) { anyDefined = true; break; }
-
-        float maxReach = 0f;
-        CombatAction highestPriority = null;
-        foreach (CombatAction action in s.combatActions)
-        {
-            if (action == null) continue;
-            if (highestPriority == null || action.priority > highestPriority.priority) highestPriority = action;
-            if (anyDefined && !action.definesStoppingRange) continue;
-            float radius = Mathf.Max(0f, s._HorizontalRange * action.rangePercent);
-            float reach = action.extendsForward ? radius * 1.5f : radius;
-            if (reach > maxReach) maxReach = reach;
-        }
-
-        if (!anyDefined && highestPriority != null)
-        {
-            float radius = Mathf.Max(0f, s._HorizontalRange * highestPriority.rangePercent);
-            maxReach = highestPriority.extendsForward ? radius * 1.5f : radius;
-        }
-        return maxReach > 0f ? maxReach : Mathf.Max(0f, s._HorizontalRange);
+        return s.GetEngagementDetectionRange();
     }
 }
 
