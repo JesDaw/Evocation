@@ -12,27 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 238e13654c5efff43b776bb1e518c913, type: 3}
   m_Name: WolfRider
   m_EditorClassIdentifier: 
-  Theme: Fast with a quick wolf
-  ODS: Aggressive
-  RPS_Type: Single
-  OtherNotes: 
-  spawnSound:
-    sound:
-      Guid:
-        Data1: -1060923213
-        Data2: 1313887066
-        Data3: -349480781
-        Data4: 2007095892
-      Path: event:/SFX/MenuesAndUI/CharacterSelect/UIWolfSelect
-  _spawnCooldown: 3
-  Level_Total: 186.75699
-  Level_Discrepancy: 46.75699
-  _CalculatedPower: 186.75699
-  _ValueDiscrepancy: 46.75699
-  Attack: 56.181053
-  Defense: 13.332403
-  SpaceControl: 1.9264221
-  AttackFrequency: 0.02739726
+  characterData:
+    characterName: Rider
+    RelationshipClanID: 0
+    RelationshipLevelRequironment: 0
+    description: "High single-hit damage\nMove Speed: High\nAttack Speed: Medium\nAttack Power: High\nDefense: Medium"
+    portrait: {fileID: -6324011679104204400, guid: edaf1ae12c5264ec9bcc3be1b3d702ff, type: 3}
+    headshot: {fileID: 1780178872516693949, guid: edaf1ae12c5264ec9bcc3be1b3d702ff, type: 3}
+    soundEffect:
+      sound:
+        Guid:
+          Data1: -1060923213
+          Data2: 1313887066
+          Data3: -349480781
+          Data4: 2007095892
+        Path: event:/SFX/MenuesAndUI/CharacterSelect/UIWolfSelect
+    spawnSound:
+      sound:
+        Guid:
+          Data1: -1060923213
+          Data2: 1313887066
+          Data3: -349480781
+          Data4: 2007095892
+        Path: event:/SFX/MenuesAndUI/CharacterSelect/UIWolfSelect
+  valueAndLevelBreakdown:
+    _spawnCooldown: 3
+    Level_Total: 186.75699
+    Level_Discrepancy: 46.75699
+    _CalculatedPower: 186.75699
+    _ValueDiscrepancy: 46.75699
+    Attack: 56.181053
+    Defense: 13.332403
+    SpaceControl: 1.9264221
+    AttackFrequency: 0.02739726
   _AttackDamage: 35
   _KnockBackDamage: 30
   _MoveSpeed: 5.5
@@ -89,23 +101,24 @@ MonoBehaviour:
     zoneSticky: 0
     excludeCasterFromZone: 0
     applicationMode: 0
-  _Rotate: 0
-  _animator: {fileID: 22100000, guid: 92393e777906c1f4b8ee8d40b3574eb3, type: 2}
-  _Sprites:
-  - Key: 0
-    Rig: {fileID: 7188185332527596761, guid: dcf32bba4df40b1488b363d625fd3050, type: 3}
-    Offset: {x: 0, y: -1}
-  - Key: 1
-    Rig: {fileID: 7188185332527596761, guid: dcf32bba4df40b1488b363d625fd3050, type: 3}
-    Offset: {x: 0, y: -0.8}
-  - Key: 2
-    Rig: {fileID: 7188185332527596761, guid: dcf32bba4df40b1488b363d625fd3050, type: 3}
-    Offset: {x: 0, y: -0.8}
-  _AnimationMoveSpeed: 1
-  vfx: []
-  vfxOffsets: []
-  _AnimationStartupTime: 666.6667
-  _AnimationRecoveryTime: 916.6667
-  level: 1
-  xp_to_next_lvl: 100
-  ExpCostMultiplier: 0.5
+  visualsAndAnimation:
+    _animator: {fileID: 22100000, guid: 92393e777906c1f4b8ee8d40b3574eb3, type: 2}
+    _Sprites:
+    - Key: 0
+      Rig: {fileID: 7188185332527596761, guid: dcf32bba4df40b1488b363d625fd3050, type: 3}
+      Offset: {x: 0, y: -1}
+    - Key: 1
+      Rig: {fileID: 7188185332527596761, guid: dcf32bba4df40b1488b363d625fd3050, type: 3}
+      Offset: {x: 0, y: -0.8}
+    - Key: 2
+      Rig: {fileID: 7188185332527596761, guid: dcf32bba4df40b1488b363d625fd3050, type: 3}
+      Offset: {x: 0, y: -0.8}
+    _AnimationMoveSpeed: 1
+    vfx: []
+    vfxOffsets: []
+    _AnimationStartupTime: 666.6667
+    _AnimationRecoveryTime: 916.6667
+  levelProgression:
+    level: 1
+    xp_to_next_lvl: 100
+    ExpCostMultiplier: 0.5

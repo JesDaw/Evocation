@@ -11,7 +11,6 @@ public class AnimationCpu : MonoBehaviour
     public ScriptableStats _ScrStats;
     [SerializeField] Transform _rigTransform;
 
-    public bool _flip;
     public bool _quickEdit = true;
 
 #if UNITY_EDITOR
@@ -70,8 +69,6 @@ public class AnimationCpu : MonoBehaviour
                 spriteData.Offset.y,
                 spriteData.Rig.transform.position.z
             );
-
-            spriteData.Rig.transform.rotation = _flip ? Quaternion.Euler(0, 180, 0) : Quaternion.identity;
 
             GameObject newRig = Instantiate(spriteData.Rig, _cpuRig);
             newRig.name = rigName;

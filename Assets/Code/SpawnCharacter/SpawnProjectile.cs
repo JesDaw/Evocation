@@ -9,7 +9,7 @@ public class SpawnProjectile : SpecialProjectile
     [SerializeField] GameObject cpuPrefab;
     [SerializeField] Sprite enemyMiniMapIcon;
     [SerializeField] Sprite allyMiniMapIcon;
-    [SerializeField] Vector3 enemyEffectZoneLocalPosition = new Vector3(0f, 0.8f, 0f);
+    [SerializeField] Vector3 enemyEffectZoneLocalPosition = new Vector3(0f, -0.8f, 0f);
     [SerializeField] Vector3 allyEffectZoneLocalPosition = new Vector3(0f, -0.785f, 0f);
     public UnityEvent<GameObject> onSpawn;
     [SerializeField] bool DebugLogs;
@@ -53,10 +53,11 @@ public class SpawnProjectile : SpecialProjectile
 
         GameObject spawnedUnit = Instantiate(
             cpuPrefab,
-            transform.position,
-            locationTransform.rotation,
+            attacker.transform.position,
+            SpawnObjects.GetUprightCpuRotation(locationTransform),
             locationTransform
         );
+        spawnedUnit.transform.rotation = SpawnObjects.GetUprightCpuRotation(locationTransform);
 
         Stats unitStats = spawnedUnit.GetComponent<Stats>();
 
@@ -83,6 +84,7 @@ public class SpawnProjectile : SpecialProjectile
             enemySpawner ? enemyEffectZoneLocalPosition : allyEffectZoneLocalPosition
         );
         RandomizeAppearancePosition(spawnedUnit);
+        spawnedUnit.transform.rotation = SpawnObjects.GetUprightCpuRotation(locationTransform);
 
         onSpawn?.Invoke(spawnedUnit);
 

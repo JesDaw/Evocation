@@ -21,7 +21,11 @@ public static class CombatLogic
 
     static Vector2 GetDetectionCenter(Stats attacker, CombatAction action)
     {
-        bool facingLeft = attacker.transform.right.x < 0;
+        bool isCpu = attacker.TryGetComponent<CpuStateManager>(out _);
+        float facingDirectionX = isCpu
+            ? CpuStateManager.GetHorizontalMovementDirection(attacker.transform)
+            : attacker.transform.right.x;
+        bool facingLeft = facingDirectionX < 0f;
         float effectiveRange = attacker._HorizontalRange * action.rangePercent;
         return action.extendsForward
             ? CalculateAttackCenter(attacker.transform.position, facingLeft, new Vector2(effectiveRange, 0f))

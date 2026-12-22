@@ -39,11 +39,11 @@ public class CharacterSelect : MonoBehaviour
     [SerializeField] GameObject maxMessage;
 
     // ── Dynamically Populated Runtime State ──
-    [HideInInspector] public List<CharacterData> party = new List<CharacterData>();
+    [HideInInspector] public List<ScriptableStats> party = new List<ScriptableStats>();
     private CharacterButton[] loadoutSlotsUI;
     private Image[] partyPreviewSlots;
     private CharacterSlot[] gameplayCharacterSlots;
-    private CharacterData lastClicked = null;
+    private ScriptableStats lastClicked = null;
 
     void Awake()
     {
@@ -112,14 +112,14 @@ public class CharacterSelect : MonoBehaviour
     {
         if (playerRelationshipSO == null || loadoutSlotsUI == null) return;
 
-        List<CharacterData> unlockedCharacters = new List<CharacterData>();
+        List<ScriptableStats> unlockedCharacters = new List<ScriptableStats>();
         foreach (var clan in playerRelationshipSO.RelationStats)
         {
             if (clan?.clanStats?.all_stats_scripts == null) continue;
 
             foreach (var member in clan.clanStats.all_stats_scripts)
             {
-                if (member != null && member.RelationshipLevelRequironment <= clan.Depth_Level)
+                if (member != null && member.characterData.RelationshipLevelRequironment <= clan.Depth_Level)
                 {
                     unlockedCharacters.Add(member);
                 }
@@ -128,12 +128,12 @@ public class CharacterSelect : MonoBehaviour
 
         for (int i = 0; i < loadoutSlotsUI.Length; i++)
         {
-            CharacterData assignedChar = (i < unlockedCharacters.Count) ? unlockedCharacters[i] : null;
+            ScriptableStats assignedChar = (i < unlockedCharacters.Count) ? unlockedCharacters[i] : null;
             loadoutSlotsUI[i].AssignCharacter(assignedChar);
         }
     }
 
-    public void OnCharacterClicked(CharacterData character)
+    public void OnCharacterClicked(ScriptableStats character)
     {
         if (character == null) return;
 
@@ -160,27 +160,28 @@ public class CharacterSelect : MonoBehaviour
         UpdatePartyUI();
     }
 
-    public void UpdateCurrentDesplayedCharacter(CharacterData character)
+    public void UpdateCurrentDesplayedCharacter(ScriptableStats character)
     {
         ShowCharacterInfo(character);
     }
 
-    public void ShowCharacterInfo(CharacterData character)
+    public void ShowCharacterInfo(ScriptableStats character)
     {
         if (character == null) return;
 
         if (characterImage != null)
         {
             characterImage.enabled = true;
-            characterImage.sprite = character.portrait;
+            characterImage.sprite = character.characterData.portrait;
         }
-        if (characterNameText != null) characterNameText.text = WithEffect(character.characterName, nameEffect);
+        if (characterNameText != null) characterNameText.text = WithEffect(character.characterData.characterName, nameEffect);
 
         // The first line says what the character does, and the lines after it are its stats.
-        int lineEnd = character.description.IndexOf('\n');
-        string firstLine = lineEnd < 0 ? character.description : character.description.Substring(0, lineEnd);
-        string stats = lineEnd < 0 ? "" : character.description.Substring(lineEnd + 1);
-        if (character.scriptableStats != null) stats += $"\nCost: {character.scriptableStats._spawnCost}";
+        string description = character.characterData.description ?? string.Empty;
+        int lineEnd = description.IndexOf('\n');
+        string firstLine = lineEnd < 0 ? description : description.Substring(0, lineEnd);
+        string stats = lineEnd < 0 ? "" : description.Substring(lineEnd + 1);
+        stats += $"\nCost: {character._spawnCost}";
 
         if (characterDescriptionText != null) characterDescriptionText.text = firstLine;
         if (characterStatsText != null) characterStatsText.text = stats;
@@ -192,12 +193,12 @@ public class CharacterSelect : MonoBehaviour
         return $"<{effect}>{text}</{effect.Split(' ')[0]}>";
     }
 
-    public void AddCharacterToParty(CharacterData character)
+    public void AddCharacterToParty(ScriptableStats character)
     {
         if (party.Count < partySize)
         {
             addCharacterSound?.Play();
-            character.soundEffect?.Play();
+            character.characterData.soundEffect?.Play();
 
             party.Add(character);
         }
@@ -220,7 +221,7 @@ public class CharacterSelect : MonoBehaviour
             {
                 bool hasMember = i < party.Count;
                 partyPreviewSlots[i].enabled = hasMember;
-                partyPreviewSlots[i].sprite = hasMember ? party[i].headshot : null;
+                partyPreviewSlots[i].sprite = hasMember ? party[i].characterData.headshot : null;
             }
         }
 

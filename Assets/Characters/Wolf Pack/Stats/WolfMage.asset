@@ -12,27 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 238e13654c5efff43b776bb1e518c913, type: 3}
   m_Name: WolfMage
   m_EditorClassIdentifier: 
-  Theme: 
-  ODS: 
-  RPS_Type: 
-  OtherNotes: 
-  spawnSound:
-    sound:
-      Guid:
-        Data1: -239441131
-        Data2: 1136329335
-        Data3: -1557036416
-        Data4: -557018100
-      Path: event:/SFX/MenuesAndUI/CharacterSelect/WolfMageSelect
-  _spawnCooldown: 10
-  Level_Total: 123.77763
-  Level_Discrepancy: 33.777634
-  _CalculatedPower: 123.77763
-  _ValueDiscrepancy: 33.777634
-  Attack: 11.72834
-  Defense: 31.108942
-  SpaceControl: 1.7855798
-  AttackFrequency: 0.014084507
+  characterData:
+    characterName: Wolf Mage
+    RelationshipClanID: 0
+    RelationshipLevelRequironment: 1
+    description: "Buffs allies with speed boost. Shoots projectiles\nMove Speed: Low\nAttack Speed: High\nAttack Power: Medium\nDefense: High"
+    portrait: {fileID: 340264285561739918, guid: e076848bda4a241cd908f3468ad98fc1, type: 3}
+    headshot: {fileID: 340264285561739918, guid: e076848bda4a241cd908f3468ad98fc1, type: 3}
+    soundEffect:
+      sound:
+        Guid:
+          Data1: -239441131
+          Data2: 1136329335
+          Data3: -1557036416
+          Data4: -557018100
+        Path: event:/SFX/MenuesAndUI/CharacterSelect/WolfMageSelect
+    spawnSound:
+      sound:
+        Guid:
+          Data1: -239441131
+          Data2: 1136329335
+          Data3: -1557036416
+          Data4: -557018100
+        Path: event:/SFX/MenuesAndUI/CharacterSelect/WolfMageSelect
+  valueAndLevelBreakdown:
+    _spawnCooldown: 10
+    Level_Total: 123.77763
+    Level_Discrepancy: 33.777634
+    _CalculatedPower: 123.77763
+    _ValueDiscrepancy: 33.777634
+    Attack: 11.72834
+    Defense: 31.108942
+    SpaceControl: 1.7855798
+    AttackFrequency: 0.014084507
   _AttackDamage: 25
   _KnockBackDamage: 5
   _MoveSpeed: 3
@@ -268,26 +280,27 @@ MonoBehaviour:
     zoneSticky: 1
     excludeCasterFromZone: 1
     applicationMode: 0
-  _Rotate: 0
-  _animator: {fileID: 22100000, guid: bd2998f5ef785ad4fb2e510b129872d4, type: 2}
-  _Sprites:
-  - Key: 0
-    Rig: {fileID: 8163749845529899116, guid: 5f2ae9e70c2d78e4f9dc0be1efb35041, type: 3}
-    Offset: {x: 0, y: -0.8}
-  - Key: 1
-    Rig: {fileID: 8163749845529899116, guid: 5f2ae9e70c2d78e4f9dc0be1efb35041, type: 3}
-    Offset: {x: 0, y: -0.8}
-  - Key: 2
-    Rig: {fileID: 8163749845529899116, guid: 5f2ae9e70c2d78e4f9dc0be1efb35041, type: 3}
-    Offset: {x: 0, y: -0.8}
-  - Key: 3
-    Rig: {fileID: 8163749845529899116, guid: 5f2ae9e70c2d78e4f9dc0be1efb35041, type: 3}
-    Offset: {x: 0, y: -0.8}
-  _AnimationMoveSpeed: 1
-  vfx: []
-  vfxOffsets: []
-  _AnimationStartupTime: 333.33334
-  _AnimationRecoveryTime: 1833.3334
-  level: 1
-  xp_to_next_lvl: 100
-  ExpCostMultiplier: 0.5
+  visualsAndAnimation:
+    _animator: {fileID: 22100000, guid: bd2998f5ef785ad4fb2e510b129872d4, type: 2}
+    _Sprites:
+    - Key: 0
+      Rig: {fileID: 8163749845529899116, guid: 5f2ae9e70c2d78e4f9dc0be1efb35041, type: 3}
+      Offset: {x: 0, y: -0.8}
+    - Key: 1
+      Rig: {fileID: 8163749845529899116, guid: 5f2ae9e70c2d78e4f9dc0be1efb35041, type: 3}
+      Offset: {x: 0, y: -0.8}
+    - Key: 2
+      Rig: {fileID: 8163749845529899116, guid: 5f2ae9e70c2d78e4f9dc0be1efb35041, type: 3}
+      Offset: {x: 0, y: -0.8}
+    - Key: 3
+      Rig: {fileID: 8163749845529899116, guid: 5f2ae9e70c2d78e4f9dc0be1efb35041, type: 3}
+      Offset: {x: 0, y: -0.8}
+    _AnimationMoveSpeed: 1
+    vfx: []
+    vfxOffsets: []
+    _AnimationStartupTime: 333.33334
+    _AnimationRecoveryTime: 1833.3334
+  levelProgression:
+    level: 1
+    xp_to_next_lvl: 100
+    ExpCostMultiplier: 0.5

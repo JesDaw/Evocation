@@ -5,6 +5,8 @@ using UnityEngine;
 
 public class CpuStateManager : MonoBehaviour
 {
+    public static float GetHorizontalMovementDirection(Transform cpuRoot) => -cpuRoot.right.x;
+
     public enum State
     {
         Move,
@@ -133,24 +135,10 @@ public class CpuStateManager : MonoBehaviour
                 spriteData.Rig.transform.position.z
             );
 
-            if (_ScrStats._Rotate)
-            {
-                spriteData.Rig.transform.rotation = Quaternion.Euler(0, 180, 0);
-            }
-            else
-            {
-                spriteData.Rig.transform.rotation = Quaternion.identity;
-            }
-
             GameObject newRig = Instantiate(spriteData.Rig, _cpuRig);
             newRig.name = rigName;
 
             SpawnObjects.SetCpuTeamLayer(newRig, _Stats._Enemy);
-
-            if (_Stats._Enemy)
-                newRig.transform.Rotate(0, 180, 0);
-            else
-                newRig.transform.Rotate(0, -180, 0);
 
             if(rigName != "RunningRig") newRig.SetActive(false);
         }

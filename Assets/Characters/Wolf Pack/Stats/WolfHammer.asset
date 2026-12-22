@@ -12,27 +12,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 238e13654c5efff43b776bb1e518c913, type: 3}
   m_Name: WolfHammer
   m_EditorClassIdentifier: 
-  Theme: Slow and slams with hammer
-  ODS: Defensive
-  RPS_Type: AOE
-  OtherNotes: 
-  spawnSound:
-    sound:
-      Guid:
-        Data1: 1234016415
-        Data2: 1122582676
-        Data3: -73791600
-        Data4: 166170881
-      Path: event:/SFX/MenuesAndUI/CharacterSelect/UIHammerGuySelect
-  _spawnCooldown: 2
-  Level_Total: 94.6666
-  Level_Discrepancy: -10.333397
-  _CalculatedPower: 94.6666
-  _ValueDiscrepancy: -10.333397
-  Attack: 25.725697
-  Defense: 7.837682
-  SpaceControl: 1.0916848
-  AttackFrequency: 0.026408453
+  characterData:
+    characterName: Hammer Guy
+    RelationshipClanID: 0
+    RelationshipLevelRequironment: 0
+    description: "Slams enemies with AOE attack\nMove Speed: Low\nAttack Speed: Medium\nAttack Power: Medium\nDefense: Medium"
+    portrait: {fileID: 5411641063569518876, guid: 41d819e2671704aaca00cbf6c546d247, type: 3}
+    headshot: {fileID: 5924260280862197902, guid: 41d819e2671704aaca00cbf6c546d247, type: 3}
+    soundEffect:
+      sound:
+        Guid:
+          Data1: 1234016415
+          Data2: 1122582676
+          Data3: -73791600
+          Data4: 166170881
+        Path: event:/SFX/MenuesAndUI/CharacterSelect/UIHammerGuySelect
+    spawnSound:
+      sound:
+        Guid:
+          Data1: 1234016415
+          Data2: 1122582676
+          Data3: -73791600
+          Data4: 166170881
+        Path: event:/SFX/MenuesAndUI/CharacterSelect/UIHammerGuySelect
+  valueAndLevelBreakdown:
+    _spawnCooldown: 2
+    Level_Total: 94.6666
+    Level_Discrepancy: -10.333397
+    _CalculatedPower: 94.6666
+    _ValueDiscrepancy: -10.333397
+    Attack: 25.725697
+    Defense: 7.837682
+    SpaceControl: 1.0916848
+    AttackFrequency: 0.026408453
   _AttackDamage: 20
   _KnockBackDamage: 20
   _MoveSpeed: 1.75
@@ -89,25 +101,26 @@ MonoBehaviour:
     zoneSticky: 0
     excludeCasterFromZone: 0
     applicationMode: 0
-  _Rotate: 0
-  _animator: {fileID: 22100000, guid: 77b63d5cf92d04241904be854aa0fcda, type: 2}
-  _Sprites:
-  - Key: 0
-    Rig: {fileID: 5931000895928908881, guid: 1f889f7ae4e8a4e4a9ce5241e3c67e6d, type: 3}
-    Offset: {x: 0, y: -1}
-  - Key: 1
-    Rig: {fileID: 7538981178263470042, guid: 2f1dd45802dd6f649b82e7bf44400c8b, type: 3}
-    Offset: {x: 0, y: -0.8}
-  - Key: 2
-    Rig: {fileID: -8653719598885068355, guid: 86bb974b357fd426fbbc09e36d28081d, type: 3}
-    Offset: {x: 0, y: -0.8}
-  _AnimationMoveSpeed: 4
-  vfx:
-  - {fileID: 1097293097822383898, guid: c14ed469a11054e47a65c07cb0c06354, type: 3}
-  vfxOffsets:
-  - {x: 0, y: 0}
-  _AnimationStartupTime: 916.6667
-  _AnimationRecoveryTime: 1349.9999
-  level: 1
-  xp_to_next_lvl: 100
-  ExpCostMultiplier: 0.5
+  visualsAndAnimation:
+    _animator: {fileID: 22100000, guid: 77b63d5cf92d04241904be854aa0fcda, type: 2}
+    _Sprites:
+    - Key: 0
+      Rig: {fileID: 5931000895928908881, guid: 1f889f7ae4e8a4e4a9ce5241e3c67e6d, type: 3}
+      Offset: {x: 0, y: -1}
+    - Key: 1
+      Rig: {fileID: 7538981178263470042, guid: 2f1dd45802dd6f649b82e7bf44400c8b, type: 3}
+      Offset: {x: 0, y: -0.8}
+    - Key: 2
+      Rig: {fileID: -8653719598885068355, guid: 86bb974b357fd426fbbc09e36d28081d, type: 3}
+      Offset: {x: 0, y: -0.8}
+    _AnimationMoveSpeed: 4
+    vfx:
+    - {fileID: 1097293097822383898, guid: c14ed469a11054e47a65c07cb0c06354, type: 3}
+    vfxOffsets:
+    - {x: 0, y: 0}
+    _AnimationStartupTime: 916.6667
+    _AnimationRecoveryTime: 1349.9999
+  levelProgression:
+    level: 1
+    xp_to_next_lvl: 100
+    ExpCostMultiplier: 0.5

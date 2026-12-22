@@ -6,7 +6,7 @@ public class ClanStats : ScriptableObject
     public string ClanTheme;
     [TextArea(3, 6)] public string Characteristics;
 
-    public CharacterData[] all_stats_scripts;
+    public ScriptableStats[] all_stats_scripts;
 
     [Header("Clan Level Totals (LevelBalancerMath system — see chat notes)")]
     public float TotalLevel;

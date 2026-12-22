@@ -172,7 +172,6 @@ public static class AIDecisionExporter
         // ------------------------------------------------------------ units
         CsvTable unitsTable = new CsvTable(
             "unitGuid", "unitName", "assetPath", "assetFound", "firstSeenTick", "firstSeenTime",
-            "theme", "ods", "rpsType",
             "spawnCost", "spawnCooldown", "calculatedPower", "valueDiscrepancy",
             "maxHealth", "attackDamage", "knockbackDamage", "knockbackDurability", "moveSpeed", "horizontalRange", "verticalRange",
             "extraEndlagSec", "actionCooldown", "animStartupMs", "animRecoveryMs", "combatActionCount",
@@ -220,7 +219,6 @@ public static class AIDecisionExporter
 
             unitsTable.Add(
                 T(a.guid), T(u.unitName), T(path), B(a.asset != null), I(u.firstSeenTick), N(u.firstSeenTime),
-                T(u.theme), T(u.ods), T(u.rpsType),
                 N(u.spawnCost), N(u.spawnCooldown), N(u.calculatedPower), N(u.valueDiscrepancy),
                 N(u.maxHealth), N(u.attackDamage), N(u.knockbackDamage), N(u.knockbackMaxHealth), N(u.moveSpeed), N(u.horizontalRange), N(u.verticalRange),
                 N(u.extraEndlagSec), N(u.actionCooldown), N(u.animStartupMs), N(u.animRecoveryMs), I(u.combatActionCount),

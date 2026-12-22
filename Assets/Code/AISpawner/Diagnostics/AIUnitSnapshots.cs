@@ -21,11 +21,6 @@ namespace AIDecisionTrace
         public int firstSeenTick;
         public float firstSeenTime;
 
-        // identity (ScriptableStats fields, may be empty strings)
-        public string theme;
-        public string ods;
-        public string rpsType;
-
         // economy (raw asset fields). calculatedPower / valueDiscrepancy are whatever the balance tools
         // last wrote into the asset; they are NOT recomputed here and can be stale.
         public float spawnCost;
@@ -98,10 +93,6 @@ namespace AIDecisionTrace
                 unitAsset = s,
                 firstSeenTick = tick,
                 firstSeenTime = time,
-
-                theme = s.Theme,
-                ods = s.ODS,
-                rpsType = s.RPS_Type,
 
                 spawnCost = s._spawnCost,
                 spawnCooldown = s._spawnCooldown,
