@@ -35,6 +35,10 @@ public class CpuMoveState : CpuBaseState
 
     void Moving()
     {
+        if (_context._ActionTarget != null &&
+            Vector2.Distance(_Transform.position, _context._ActionTarget.transform.position) > _Stats._EngagementDetectionRange)
+            _context._ActionTarget = null;
+
         _context._Animator.SetFloat("RunningSpeed", _context._ScrStats._AnimationMoveSpeed * (_context._Stats._MoveSpeed/_context._ScrStats._MoveSpeed));
 
         _Stats.TickActionCooldowns(Time.deltaTime);
@@ -53,10 +57,10 @@ public class CpuMoveState : CpuBaseState
             return;
         }
 
-        // ── Step 2: Stopping range check ──────────────────────────────────
+        // ── Step 2: CPU engagement detection ───────────────────────────────
         // Defined by definesStoppingRange actions, or falls back to highest
         // priority action if none have that bool set. Cooldown is ignored here —
-        // the CPU stops regardless of whether it can currently fire.
+        // the CPU stays stopped while it can engage a target.
         if (HasStoppingRangeTarget(facingLeft))
         {
             _Body.linearVelocity = Vector2.zero;
@@ -75,13 +79,12 @@ public class CpuMoveState : CpuBaseState
             _context._Animator.SetBool("IsRunning", false);
             CombatAction action = _Stats._CombatActions[execIdx];
             List<Stats> targets = GetTargetsForAction(action, facingLeft);
-            targets.RemoveAll(t => t == null || t._IsDead);
 
             if (targets.Count > 0)
             {
                 _context._CurrentAction = action;
                 _context._CurrentActionIndex = execIdx;
-                _context._ActionTarget = targets[0];
+                _context._ActionTarget = SelectActionTarget(action, targets);
                 ExitState();
                 return;
             }
@@ -102,7 +105,7 @@ public class CpuMoveState : CpuBaseState
 
         foreach (var action in _Stats._CombatActions)
         {
-            List<Stats> targets = GetTargetsForAction(action, facingLeft);
+            List<Stats> targets = GetTargetsInHitRange(action, facingLeft);
             foreach (Stats t in targets)
             {
                 if (t == null || t._IsDead) continue;
@@ -144,31 +147,29 @@ public class CpuMoveState : CpuBaseState
 
         CombatAction action = _Stats._CombatActions[execIdx];
         List<Stats> targets = GetTargetsForAction(action, facingLeft);
-        targets.RemoveAll(t => t == null || t._IsDead);
         if (targets.Count == 0) return;
 
         _context._CurrentAction = action;
         _context._CurrentActionIndex = execIdx;
-        _context._ActionTarget = targets[0];
+        _context._ActionTarget = SelectActionTarget(action, targets);
         ExitState();
     }
 
-    // Checks whether targets exist within the designated stopping range.
-    // If any action has definesStoppingRange = true, only those define stopping.
-    // If none do, the highest priority action is used as the fallback.
+    // Checks whether a target for the configured stopping actions is inside the CPU's
+    // engagement range. If none define stopping, the highest-priority action is used.
     bool HasStoppingRangeTarget(bool facingLeft)
     {
         bool anyDefined = false;
         foreach (var a in _Stats._CombatActions)
-            if (a.definesStoppingRange) { anyDefined = true; break; }
+            if (a != null && a.definesStoppingRange) { anyDefined = true; break; }
 
         if (anyDefined)
         {
             for (int i = 0; i < _Stats._CombatActions.Count; i++)
             {
-                if (!_Stats._CombatActions[i].definesStoppingRange) continue;
-                List<Stats> targets = GetTargetsForAction(_Stats._CombatActions[i], facingLeft);
-                targets.RemoveAll(t => t == null || t._IsDead);
+                CombatAction action = _Stats._CombatActions[i];
+                if (action == null || !action.definesStoppingRange) continue;
+                List<Stats> targets = GetTargetsForAction(action, facingLeft);
                 if (targets.Count > 0) return true;
             }
             return false;
@@ -179,7 +180,6 @@ public class CpuMoveState : CpuBaseState
             int idx = GetHighestPriorityActionIndex();
             if (idx < 0) return false;
             List<Stats> targets = GetTargetsForAction(_Stats._CombatActions[idx], facingLeft);
-            targets.RemoveAll(t => t == null || t._IsDead);
             return targets.Count > 0;
         }
     }
@@ -191,16 +191,18 @@ public class CpuMoveState : CpuBaseState
         int bestPriority = int.MinValue;
         for (int i = 0; i < _Stats._CombatActions.Count; i++)
         {
-            if (_Stats._CombatActions[i].priority > bestPriority)
+            CombatAction action = _Stats._CombatActions[i];
+            if (action == null) continue;
+            if (action.priority > bestPriority)
             {
-                bestPriority = _Stats._CombatActions[i].priority;
+                bestPriority = action.priority;
                 bestIdx = i;
             }
         }
         return bestIdx;
     }
 
-    // Among off-cooldown actions with live targets, returns the highest priority one.
+    // Among off-cooldown actions with engagement targets, returns the highest priority one.
     int GetBestExecutableAction(bool facingLeft)
     {
         int bestIdx = -1;
@@ -210,15 +212,13 @@ public class CpuMoveState : CpuBaseState
         {
             if (_Stats._ActionCooldownTimers[i] > 0f) continue;
 
-            List<Stats> targets = GetTargetsForAction(_Stats._CombatActions[i], facingLeft);
-            targets.RemoveAll(t => t == null || t._IsDead);
-
-            if (_Stats._CombatActions[i].targetCondition == ActionTargetCondition.NotAlreadyAffected)
-                targets = FilterAlreadyEffected(targets, _Stats._CombatActions[i]);
+            CombatAction action = _Stats._CombatActions[i];
+            if (action == null) continue;
+            List<Stats> targets = GetTargetsForAction(action, facingLeft);
 
             if (targets.Count == 0) continue;
 
-            int priority = _Stats._CombatActions[i].priority;
+            int priority = action.priority;
             if (bestIdx < 0 || priority > bestPriority)
             {
                 bestIdx = i;
@@ -254,24 +254,32 @@ public class CpuMoveState : CpuBaseState
 
     List<Stats> GetTargetsForAction(CombatAction action, bool facingLeft)
     {
-        float effectiveRange = _Stats._HorizontalRange * action.rangePercent;
-
-        Vector2 center = action.extendsForward
-            ? CombatLogic.CalculateAttackCenter(
-                _Transform.position,
-                facingLeft,
-                new Vector2(effectiveRange, 0f))
-            : (Vector2)_Transform.position;
-
         List<string> targetTags = CombatLogic.GetTargetTags(_Stats, action);
         List<Stats> targets = AttackDetection.FindTargetsInCircle(
-            center, effectiveRange, targetTags, _Stats);
-
-        targets.Sort((a, b) =>
-            Vector2.Distance(_Transform.position, a.transform.position)
-                .CompareTo(Vector2.Distance(_Transform.position, b.transform.position)));
+            _Transform.position, _Stats._EngagementDetectionRange, targetTags, _Stats);
+        targets.RemoveAll(target => target == null || target._IsDead);
+        targets.Sort((a, b) => Vector2.Distance(_Transform.position, a.transform.position)
+            .CompareTo(Vector2.Distance(_Transform.position, b.transform.position)));
+        if (action.targetCondition == ActionTargetCondition.NotAlreadyAffected)
+            targets = FilterAlreadyEffected(targets, action);
 
         return targets;
+    }
+
+    List<Stats> GetTargetsInHitRange(CombatAction action, bool facingLeft)
+    {
+        List<Stats> targets = CombatLogic.FindTargetsInActionRange(_Stats, action);
+        return _context.TargetTracker.OrderCandidates(action, _Transform.position, targets, _context._ActionTarget);
+    }
+
+    Stats SelectActionTarget(CombatAction action, List<Stats> engagementTargets)
+    {
+        List<Stats> hitTargets = GetTargetsInHitRange(action, false);
+        if (_context._ActionTarget != null && hitTargets.Contains(_context._ActionTarget))
+            return _context._ActionTarget;
+        if (hitTargets.Count > 0)
+            return hitTargets[0];
+        return engagementTargets.Count > 0 ? engagementTargets[0] : null;
     }
 
     List<Stats> FilterAlreadyEffected(List<Stats> targets, CombatAction action)

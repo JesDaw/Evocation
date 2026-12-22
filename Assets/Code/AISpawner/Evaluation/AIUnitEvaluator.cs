@@ -4,10 +4,6 @@ using System.Linq;
 using UnityEngine;
 using AIDecisionTrace;
 
-/// <summary>
-/// Evaluates available AI units without purchasing or spawning them.
-/// Preserves AILevelHarness's existing four-term utility calculation.
-/// </summary>
 public sealed class AIUnitEvaluator
 {
     readonly CharacterCooldownHandler cooldownHandler;

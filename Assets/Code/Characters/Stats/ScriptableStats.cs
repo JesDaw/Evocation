@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [CreateAssetMenu(fileName = "CpuStats", menuName = "CPU/Stats", order = 0)]
 public class ScriptableStats : ScriptableObject
@@ -23,6 +24,8 @@ public class ScriptableStats : ScriptableObject
     [Range(0, 1000)] public float _KnockBackMaxHealth = 1;
     [Range(0, 30)] public float _HorizontalRange = 3f;
     public float _VerticalRange = 2f;
+    [Tooltip("CPU distance for stopping and engaging targets. 0 keeps the previous action-based stopping range until this is configured.")]
+    [Min(0f)] public float _EngagementDetectionRange = 0f;
     [Header("Attack frequency")]
     [Tooltip("Extra endlag in seconds (animation recovery time is added on top)")]
     [Range(0, 30)] public float _ExtraEndlag = 0f;
@@ -33,7 +36,67 @@ public class ScriptableStats : ScriptableObject
     public float _KnockBackAngle = 45f;
 
     [Header("Combat Actions")]
-    public List<CombatAction> combatActions = new List<CombatAction>();
+    [FormerlySerializedAs("combatActions")]
+    [HideInInspector] public List<CombatAction> legacyCombatActions = new List<CombatAction>();
+
+    [InspectorName("Combat Actions")]
+    [SerializeReference, SubclassSelector]
+    public List<CombatAction> selectableCombatActions = new List<CombatAction>();
+
+    public List<CombatAction> CombatActions =>
+        selectableCombatActions != null && selectableCombatActions.Count > 0
+            ? selectableCombatActions
+            : legacyCombatActions;
+
+    public bool MigrateLegacyCombatActions()
+    {
+        if (legacyCombatActions == null || legacyCombatActions.Count == 0)
+            return false;
+
+        if (selectableCombatActions == null)
+            selectableCombatActions = new List<CombatAction>();
+        foreach (CombatAction action in legacyCombatActions)
+            selectableCombatActions.Add(CombatActionMigration.ConvertLegacyAction(action));
+
+        legacyCombatActions.Clear();
+        return true;
+    }
+
+    public float GetEngagementDetectionRange()
+    {
+        if (_EngagementDetectionRange > 0f)
+            return _EngagementDetectionRange;
+
+        List<CombatAction> actions = CombatActions;
+        if (actions == null || actions.Count == 0)
+            return Mathf.Max(0f, _HorizontalRange);
+
+        bool anyDefined = false;
+        foreach (CombatAction action in actions)
+            if (action != null && action.definesStoppingRange) { anyDefined = true; break; }
+
+        CombatAction highestPriority = null;
+        float legacyReach = 0f;
+        foreach (CombatAction action in actions)
+        {
+            if (action == null) continue;
+            if (highestPriority == null || action.priority > highestPriority.priority)
+                highestPriority = action;
+            if (anyDefined && !action.definesStoppingRange) continue;
+
+            float radius = Mathf.Max(0f, _HorizontalRange * action.rangePercent);
+            float reach = action.extendsForward ? radius * 1.5f : radius;
+            legacyReach = Mathf.Max(legacyReach, reach);
+        }
+
+        if (!anyDefined && highestPriority != null)
+        {
+            float radius = Mathf.Max(0f, _HorizontalRange * highestPriority.rangePercent);
+            legacyReach = highestPriority.extendsForward ? radius * 1.5f : radius;
+        }
+
+        return legacyReach > 0f ? legacyReach : Mathf.Max(0f, _HorizontalRange);
+    }
 
     // Compatibility accessors keep existing gameplay and editor integrations working
     // while the serialized data is now grouped in the Inspector.

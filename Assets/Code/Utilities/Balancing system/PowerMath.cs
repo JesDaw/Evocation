@@ -69,7 +69,7 @@ public static class PowerMath
     {
         if (action == null) return 1;
         if (action.maxTargets <= 0) return 0;
-        if (action.UseProjectile && action.zoneData == null) return 1;
+        if (action.IsProjectileDelivery && action.zoneData == null) return 1;
         return action.maxTargets > UnlimitedTargetsThreshold ? int.MaxValue : action.maxTargets;
     }
 
@@ -105,7 +105,6 @@ public static class PowerMath
         float animationStartupMs = 0f, float animationRecoveryMs = 0f, float extraEndlagSec = 0f)
     {
         var offensiveAction = GetPrimaryOffensiveAction(combatActions);
-        var stoppingAction = GetStoppingRangeAction(combatActions) ?? offensiveAction;
 
         float safeMove = Mathf.Max(0f, moveSpeed);
         float safeHP = Mathf.Max(0f, maxHealth);
@@ -143,9 +142,9 @@ public static class PowerMath
                 : offensiveAction.knockbackPercent)
             : 0f;
 
-        float rangeMult = Mathf.Max(0f, stoppingAction.rangePercent);
+        float rangeMult = Mathf.Max(0f, offensiveAction.rangePercent);
         float effectiveRange = safeBaseRange * rangeMult;
-        if (stoppingAction.extendsForward)
+        if (offensiveAction.extendsForward)
             effectiveRange *= 1.5f;
 
         float castCooldown = Mathf.Max(0.01f, offensiveAction.castCooldown);
@@ -170,7 +169,7 @@ public static class PowerMath
         return GetProfileFromRaw(
             s._AttackDamage, s._MoveSpeed, s._KnockBackDamage,
             s._MaxHealth, s._KnockBackMaxHealth, s._HorizontalRange,
-            s._ActionCooldown, s.combatActions,
+            s._ActionCooldown, s.CombatActions,
             s._AnimationStartupTime, s._AnimationRecoveryTime, s._ExtraEndlag);
     }
 
@@ -225,7 +224,7 @@ public static class PowerMath
     }
 
     public static float GetUtilityPower(ScriptableStats s) =>
-        s == null ? 0f : GetUtilityPower(s._AttackDamage, s._ActionCooldown, s.combatActions);
+        s == null ? 0f : GetUtilityPower(s._AttackDamage, s._ActionCooldown, s.CombatActions);
 
     public static float GetUtilityPower(Stats s) =>
         s == null ? 0f : GetUtilityPower(s._AttackDamage, s._ActionCooldown, s._CombatActions);

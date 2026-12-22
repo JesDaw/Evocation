@@ -63,7 +63,7 @@ public class DamageHandler : MonoBehaviour
 
         if (gameObject.tag == "Player" && ActivePlayer.Instance.CurrentPlayer != gameObject && CameraControlSwitcher.Instance.FreeCamIsActive) StartCoroutine(PlayerDangerNotification.Instance.ActivateForTime(3f));
 
-        if (damageInterval.UpdateStatTracker(damage))
+        if (damageInterval != null && damageInterval.UpdateStatTracker(damage))
         {
             OnThreashholdPassed?.Invoke();
         }

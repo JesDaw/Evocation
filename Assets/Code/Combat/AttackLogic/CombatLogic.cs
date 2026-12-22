@@ -13,10 +13,33 @@ public static class CombatLogic
     #region non self actions
     public static bool CalculateHitbox(Stats attacker, CombatAction action)
     {
-        Vector2 center = GetDetectionCenter(attacker, action);
-        float radius = attacker._HorizontalRange * action.rangePercent;
+        return CalculateHitbox(attacker, action, null);
+    }
 
-        return ExicuteCombatAction(attacker, action, center, radius);
+    public static bool CalculateHitbox(Stats attacker, CombatAction action, Stats preferredTarget)
+    {
+        if (attacker == null || action == null) return false;
+        Vector2 center = GetDetectionCenter(attacker, action);
+        float radius = GetAttackRadius(attacker, action);
+
+        return ExicuteCombatAction(attacker, action, center, radius, preferredTarget: preferredTarget);
+    }
+
+    public static float GetAttackRadius(Stats attacker, CombatAction action) =>
+        attacker == null || action == null ? 0f : Mathf.Max(0f, attacker._HorizontalRange * action.rangePercent);
+
+    public static List<Stats> FindTargetsInActionRange(Stats attacker, CombatAction action)
+    {
+        if (attacker == null || action == null) return new List<Stats>();
+        Vector2 center = GetDetectionCenter(attacker, action);
+        List<string> tags = GetTargetTags(attacker, action);
+        List<Stats> targets = AttackDetection.FindTargetsInCircle(
+            center,
+            GetAttackRadius(attacker, action),
+            tags,
+            attacker,
+            allowSelf: action.includeSelf);
+        return OrderTargets(attacker, action, targets, null);
     }
 
     static Vector2 GetDetectionCenter(Stats attacker, CombatAction action)
@@ -26,7 +49,7 @@ public static class CombatLogic
             ? CpuStateManager.GetHorizontalMovementDirection(attacker.transform)
             : attacker.transform.right.x;
         bool facingLeft = facingDirectionX < 0f;
-        float effectiveRange = attacker._HorizontalRange * action.rangePercent;
+        float effectiveRange = GetAttackRadius(attacker, action);
         return action.extendsForward
             ? CalculateAttackCenter(attacker.transform.position, facingLeft, new Vector2(effectiveRange, 0f))
             : (Vector2)attacker.transform.position;
@@ -35,17 +58,26 @@ public static class CombatLogic
     public static Vector2 CalculateAttackCenter(Vector2 pos, bool left, Vector2 range) =>
         pos + new Vector2(left ? -range.x / 2f : range.x / 2f, 0f);
 
-    public static bool ExicuteCombatAction(Stats attacker, CombatAction action, Vector2 position, float radius, List<string> targetTagsOverride = null)
+    public static bool ExicuteCombatAction(
+        Stats attacker,
+        CombatAction action,
+        Vector2 position,
+        float radius,
+        List<string> targetTagsOverride = null,
+        Stats preferredTarget = null)
     {
         if (attacker == null || action == null) return false;
         if (action.maxTargets <= 0) return false;
 
+        if (action is SummonCharacterAction summonAction)
+            return summonAction.TrySummon(attacker);
+
         List<string> tags = targetTagsOverride ?? GetTargetTags(attacker, action);
         List<Stats> candidates = AttackDetection.FindTargetsInCircle(position, radius, tags, attacker, allowSelf: action.includeSelf);
-        List<Stats> targets = FilterValidTargets(candidates, position);
+        List<Stats> targets = OrderTargets(attacker, action, candidates, preferredTarget);
         if (targets.Count == 0) return false;
 
-        if (action.UseProjectile)
+        if (action.IsProjectileDelivery)
         {
             // Projectiles target the single closest valid unit.
             SpawnProjectile(attacker, action, targets[0]);
@@ -67,12 +99,31 @@ public static class CombatLogic
         return true;
     }
 
-    static List<Stats> FilterValidTargets(List<Stats> candidates, Vector2 origin)
+    static List<Stats> OrderTargets(
+        Stats attacker,
+        CombatAction action,
+        List<Stats> candidates,
+        Stats preferredTarget,
+        Vector2? origin = null)
     {
+        Vector2 sortOrigin = origin ?? (Vector2)attacker.transform.position;
+        CpuStateManager cpu = attacker.GetComponent<CpuStateManager>();
+        if (cpu != null)
+            return cpu.TargetTracker.OrderCandidates(action, sortOrigin, candidates, preferredTarget);
+
         candidates.RemoveAll(t => t == null || t._IsDead);
         candidates.Sort((a, b) =>
-            Vector2.Distance(origin, a.transform.position)
-                .CompareTo(Vector2.Distance(origin, b.transform.position)));
+            Vector2.Distance(sortOrigin, a.transform.position)
+                .CompareTo(Vector2.Distance(sortOrigin, b.transform.position)));
+        if (preferredTarget != null)
+        {
+            int index = candidates.IndexOf(preferredTarget);
+            if (index > 0)
+            {
+                candidates.RemoveAt(index);
+                candidates.Insert(0, preferredTarget);
+            }
+        }
         return candidates;
     }
 
@@ -136,7 +187,7 @@ public static class CombatLogic
 
     static void SpawnProjectile(Stats attacker, CombatAction action, Stats target)
     {
-        var ps = action.projectileSettings;
+        var ps = action.GetProjectileSettings();
 
         if (ps == null || ps.prefab == null)
         {
@@ -176,15 +227,7 @@ public static class CombatLogic
 
     static void ApplyCombatActionEffects(Stats attacker, CombatAction action, Stats target, float healthChange, float knockbackChange)
     {
-        if (healthChange != 0f)
-        {
-            target.AlterHealth(healthChange, attacker.gameObject.transform.position);
-        }
-
-        if (knockbackChange != 0f)
-        {
-            target.AlterKnockback(knockbackChange, attacker._Enemy);
-        }
+        CombatHitResolutionQueue.Enqueue(attacker, target, healthChange, knockbackChange);
 
         ApplyStatusEffects(attacker, action, target);
         SpawnZone(attacker, action, target);

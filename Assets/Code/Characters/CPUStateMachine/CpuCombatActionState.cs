@@ -41,7 +41,6 @@ public class CpuCombatActionState : CpuBaseState
     public override void ExitState()
     {
         _context._Animator.SetBool("IsAttacking", false);
-        _context._ActionTarget = null;
         _context.UpdateCurrentState(CpuStateManager.State.Move);
         //_body.constraints = originalConstraints;
         _body.constraints &= ~RigidbodyConstraints2D.FreezePositionX;
@@ -55,19 +54,11 @@ public class CpuCombatActionState : CpuBaseState
         switch (_phase)
         {
             case Phase.Startup:
-                if (_context._ActionTarget == null || _context._ActionTarget._IsDead)
-                {
-                    _timer = 0f;
-                    _phase = Phase.Cooldown;
-                    _context._ActionTarget = null;
-                    break;
-                }
-
                 if (!_hasTriggeredAttack && _context._AnimatorController.ShouldAttack())
                 {
                     _hasTriggeredAttack = true;
 
-                    bool hitSomething = CombatLogic.CalculateHitbox(_context._Stats, _action);
+                    bool hitSomething = CombatLogic.CalculateHitbox(_context._Stats, _action, _context._ActionTarget);
 
                     if (hitSomething && _actionIndex >= 0 && _actionIndex < _context._Stats._ActionCooldownTimers.Count)
                     {

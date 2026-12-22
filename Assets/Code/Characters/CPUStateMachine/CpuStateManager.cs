@@ -34,6 +34,8 @@ public class CpuStateManager : MonoBehaviour
     [HideInInspector] public Stats _ActionTarget;
     [HideInInspector] public PlayerDangerDetector _CurrentDangerSignal;
 
+    public CombatTargetTracker TargetTracker { get; } = new CombatTargetTracker();
+
     void Start()
     {
         toggleEverything(false);
@@ -148,6 +150,15 @@ public class CpuStateManager : MonoBehaviour
 
     void Update()
     {
+        if (_Stats != null && _Stats._CombatActions != null)
+        {
+            foreach (CombatAction action in _Stats._CombatActions)
+            {
+                if (action == null) continue;
+                TargetTracker.Observe(action, CombatLogic.FindTargetsInActionRange(_Stats, action));
+            }
+        }
+
         _currentState?.UpdateState();
     }
 }

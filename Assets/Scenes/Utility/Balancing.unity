@@ -326,6 +326,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CodeAssembly::AILevelHarness
   aiClan: {fileID: 0}
   tickInterval: 0.5
+  showDebugLogs: 0
   maxThreatLevel: 100
   useRelativeThreatForActivity: 0
   aiSpawnZone: {fileID: 0}
@@ -333,7 +334,71 @@ MonoBehaviour:
   maxSpawnsPerTick: 3
   swarmEvaluationWindow: 4
   maxSwarmCopies: 5
-  showDebugLogs: 0
+  utility:
+    reactiveScale: 0.35
+    proactiveScale: 0.35
+    reactiveHalfGain: 3
+    proactiveHalfGain: 1.5
+    rationalNormalizationBlend: 0.35
+    fundingDelayTauSeconds: 20
+    costPreferenceWeight: 0
+    continuationBonus: 0.25
+    upgradeContinuationBonus: 0.35
+    continuationDecayIntervalSeconds: 5
+    continuationDecayRetention: 0.75
+    fundingContinuationBonusFloor: 0.03
+    upgradeFundingTauSeconds: 90
+    upgradeDangerWeight: 1
+    patienceBias: 0.5
+    capacityBenefitWeight: 0.3
+    unlockBenefitWeight: 0.3
+    epsilon: 0.000001
+  threat:
+    referenceStrength: 1
+    tauSeconds: 15
+    k: 0.6
+    baseReach: 3
+    includeAttackerReach: 1
+    speedFloor: 0.25
+    containmentScale: 1
+    fallbackUrgency: 0.5
+    baseHpSensitivity: 1
+    baseHpExponent: 2
+  commitmentSettings:
+    maxQueuedItems: 2
+    spawnerDisabledGraceSeconds: 5
+    historyLimit: 200
+    authoredStageGapSeconds: 0.3
+  contact:
+    horizonSeconds: 10
+    arrivalToleranceSeconds: 1
+    survivalMarginSeconds: 0.5
+    topK: 5
+    spacingNoise: 0
+    maxDisplacement: 10
+    forkBetweenSpawnAndContact: 0
+  fallbackUsefulMatchSeconds: 180
+  proactiveReferenceInvestment: 200
+  tentativeSynchronizationBonus: 0.15
+  pairSearchRosterTopK: 4
+  proactiveRendezvousDistance: 25
+  matchSeed: 12345
+  emergencySettings:
+    emergencyThreat: 0.85
+    reentryLockoutSeconds: 10
+  stallPlans:
+    enabled: 1
+    maxGoals: 2
+    maxBlockers: 3
+    maxPlans: 6
+    maxGoalDelaySeconds: 60
+    maxPredictedStallSeconds: 12
+    stallConfidence: 0.5
+    minimumNetTimeBenefit: 0.25
+    goalCombatWeight: 0.75
+    goalFundingTimeConstant: 45
+    netStallUtilityWeight: 0.2
+    minCombatAdvantageRatio: 1.08
 --- !u!1 &357468016
 GameObject:
   m_ObjectHideFlags: 0
@@ -411,7 +476,7 @@ MonoBehaviour:
   anchorSpawnDelayJitterSeconds: 0.35
   farSpawnTrialChance: 0.25
   farSpawnExtraMeters: 25
-  simulationTimeScale: 15
+  simulationTimeScale: 1
   maxTrialDuration: 60
   maxAnchorsPerTrial: 3
   spawnDistanceMargin: 1.5
@@ -44460,13 +44525,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1568352513}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
   m_LocalPosition: {x: -17, y: 1.8299999, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1441836043}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!1 &1623718407
 GameObject:
   m_ObjectHideFlags: 0
