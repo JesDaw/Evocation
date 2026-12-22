@@ -25,13 +25,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 969331406546803498}
   serializedVersion: 2
-  m_LocalRotation: {x: -1, y: 0, z: 0, w: 0}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5212793435667542896}
-  m_LocalEulerAnglesHint: {x: -180, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5865524561845408787
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -319,14 +319,14 @@ MonoBehaviour:
   cpuPrefab: {fileID: 8081379975795946816, guid: b5e3e16a45b071d4dbb72c954c0807f2, type: 3}
   enemyMiniMapIcon: {fileID: 1645797371496408399, guid: e864f17dc9f7fe642aeb181bd23c2487, type: 3}
   allyMiniMapIcon: {fileID: 8842260022149814473, guid: 7c67f632534a4d341a1707559bdfc3d9, type: 3}
-  enemyEffectZoneLocalPosition: {x: 0, y: 0.8, z: 0}
+  enemyEffectZoneLocalPosition: {x: 0, y: -0.8, z: 0}
   allyEffectZoneLocalPosition: {x: 0, y: -0.785, z: 0}
   cpuContainer: {fileID: 4764100521059094131}
   playerContainer: {fileID: 0}
   spawnLocation: {fileID: 4764100521059094131}
   unitTint: {r: 1, g: 0.66, b: 0.66, a: 1}
-  heroTint: {r: 1, g: 1, b: 1, a: 1}
   unitTintStrength: 0.75
+  heroTint: {r: 1, g: 1, b: 1, a: 1}
   heroTintStrength: 1
   onSpawn:
     m_PersistentCalls:
@@ -624,6 +624,8 @@ MonoBehaviour:
     _PersistentCalls: []
   OnKnocked:
     _PersistentCalls: []
+  OnDealDamage:
+    _PersistentCalls: []
   OnStatsInitialized:
     m_PersistentCalls:
       m_Calls: []
@@ -673,6 +675,7 @@ MonoBehaviour:
   _tweenDuration: 0.25
   _trailDelay: 0.4
   DebugLogs: 0
+  allyHealthColor: {r: 0.35, g: 1, b: 0.42, a: 1}
 --- !u!114 &1865910218123248087
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -685,6 +688,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8497bdc4168874ba99c8180ca3dbd99e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CodeAssembly::DamageHandler
+  damageInterval:
+    damageInterval: 0
   takeDamageSound:
     sound:
       Guid:
@@ -698,8 +703,6 @@ MonoBehaviour:
     setParameter: 1
     parameterName: Volume
     parameterValue: 1
-  damageInterval:
-    damageInterval: 0
   OnThreashholdPassed:
     _PersistentCalls: []
   DebugLogs: 0
@@ -772,13 +775,79 @@ MonoBehaviour:
   m_EditorClassIdentifier: CodeAssembly::AILevelHarness
   aiClan: {fileID: 0}
   tickInterval: 0.5
+  showDebugLogs: 0
   maxThreatLevel: 100
+  useRelativeThreatForActivity: 0
   aiSpawnZone: {fileID: 0}
   outcomeUtilityScale: 10
   maxSpawnsPerTick: 3
   swarmEvaluationWindow: 4
   maxSwarmCopies: 5
-  showDebugLogs: 0
+  utility:
+    reactiveScale: 0.35
+    proactiveScale: 0.35
+    reactiveHalfGain: 3
+    proactiveHalfGain: 1.5
+    rationalNormalizationBlend: 0.35
+    fundingDelayTauSeconds: 20
+    costPreferenceWeight: 0
+    continuationBonus: 0.25
+    upgradeContinuationBonus: 0.35
+    continuationDecayIntervalSeconds: 5
+    continuationDecayRetention: 0.75
+    fundingContinuationBonusFloor: 0.03
+    upgradeFundingTauSeconds: 90
+    upgradeDangerWeight: 1
+    patienceBias: 0.5
+    capacityBenefitWeight: 0.3
+    unlockBenefitWeight: 0.3
+    epsilon: 0.000001
+  threat:
+    referenceStrength: 1
+    tauSeconds: 15
+    k: 0.6
+    baseReach: 3
+    includeAttackerReach: 1
+    speedFloor: 0.25
+    containmentScale: 1
+    fallbackUrgency: 0.5
+    baseHpSensitivity: 1
+    baseHpExponent: 2
+  commitmentSettings:
+    maxQueuedItems: 2
+    spawnerDisabledGraceSeconds: 5
+    historyLimit: 200
+    authoredStageGapSeconds: 0.3
+  contact:
+    horizonSeconds: 10
+    arrivalToleranceSeconds: 1
+    survivalMarginSeconds: 0.5
+    topK: 5
+    spacingNoise: 0
+    maxDisplacement: 10
+    forkBetweenSpawnAndContact: 0
+  fallbackUsefulMatchSeconds: 180
+  proactiveReferenceInvestment: 200
+  tentativeSynchronizationBonus: 0.15
+  pairSearchRosterTopK: 4
+  proactiveRendezvousDistance: 25
+  matchSeed: 12345
+  emergencySettings:
+    emergencyThreat: 0.85
+    reentryLockoutSeconds: 10
+  stallPlans:
+    enabled: 1
+    maxGoals: 2
+    maxBlockers: 3
+    maxPlans: 6
+    maxGoalDelaySeconds: 60
+    maxPredictedStallSeconds: 12
+    stallConfidence: 0.5
+    minimumNetTimeBenefit: 0.25
+    goalCombatWeight: 0.75
+    goalFundingTimeConstant: 45
+    netStallUtilityWeight: 0.2
+    minCombatAdvantageRatio: 1.08
 --- !u!114 &7897544504558418868
 MonoBehaviour:
   m_ObjectHideFlags: 0

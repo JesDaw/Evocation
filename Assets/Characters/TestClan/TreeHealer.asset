@@ -12,20 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 238e13654c5efff43b776bb1e518c913, type: 3}
   m_Name: TreeHealer
   m_EditorClassIdentifier: 
-  Theme: 
-  ODS: 
-  RPS_Type: 
-  OtherNotes: 
-  spawnSound: null
-  _spawnCooldown: 0
-  Level_Total: 0.85412544
-  Level_Discrepancy: -4.1458745
-  _CalculatedPower: 0.85412544
-  _ValueDiscrepancy: -4.1458745
-  Attack: 0
-  Defense: 0
-  SpaceControl: 0
-  AttackFrequency: 0
+  characterData:
+    spawnSound: null
+  valueAndLevelBreakdown:
+    _spawnCooldown: 0
+    Level_Total: 0.85412544
+    Level_Discrepancy: -4.1458745
+    _CalculatedPower: 0.85412544
+    _ValueDiscrepancy: -4.1458745
+    Attack: 0
+    Defense: 0
+    SpaceControl: 0
+    AttackFrequency: 0
   _AttackDamage: 3
   _KnockBackDamage: 1
   _MoveSpeed: 1
@@ -38,14 +36,15 @@ MonoBehaviour:
   _KnockBackVelocity: 5
   _KnockBackAngle: 45
   combatActions: []
-  _Rotate: 0
-  _animator: {fileID: 0}
-  _Sprites: []
-  _AnimationMoveSpeed: 1
-  vfx: []
-  vfxOffsets: []
-  _AnimationStartupTime: 0
-  _AnimationRecoveryTime: 0
-  level: 1
-  xp_to_next_lvl: 100
-  ExpCostMultiplier: 0.5
+  visualsAndAnimation:
+    _animator: {fileID: 0}
+    _Sprites: []
+    _AnimationMoveSpeed: 1
+    vfx: []
+    vfxOffsets: []
+    _AnimationStartupTime: 0
+    _AnimationRecoveryTime: 0
+  levelProgression:
+    level: 1
+    xp_to_next_lvl: 100
+    ExpCostMultiplier: 0.5

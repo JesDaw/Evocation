@@ -945,7 +945,7 @@ public class BalanceSimulationRunner : MonoBehaviour
                 if (clan == null || clan.all_stats_scripts == null) continue;
                 foreach (var cd in clan.all_stats_scripts)
                 {
-                    if (cd != null && cd.scriptableStats == unit)
+                    if (cd == unit)
                         return string.IsNullOrEmpty(clan.ClanTheme) ? clan.name : clan.ClanTheme;
                 }
             }
@@ -1048,9 +1048,9 @@ public class BalanceSimulationRunner : MonoBehaviour
                 for (int i = 0; i < clan.all_stats_scripts.Length; i++)
                 {
                     var cd = clan.all_stats_scripts[i];
-                    if (cd == null || cd.scriptableStats == null) continue;
+                    if (cd == null) continue;
 
-                    ScriptableStats s = cd.scriptableStats;
+                    ScriptableStats s = cd;
                     validCount++;
                     clan.UnitValueDiscrepancies[i] = s._ValueDiscrepancy;
                     tLevel += s._CalculatedPower;
@@ -1514,8 +1514,8 @@ public class BalanceSimulationRunner : MonoBehaviour
                 if (clan == null || clan.all_stats_scripts == null) continue;
                 foreach (var cd in clan.all_stats_scripts)
                 {
-                    if (cd != null && cd.scriptableStats != null && !list.Contains(cd.scriptableStats))
-                        list.Add(cd.scriptableStats);
+                    if (cd != null && !list.Contains(cd))
+                        list.Add(cd);
                 }
             }
         }

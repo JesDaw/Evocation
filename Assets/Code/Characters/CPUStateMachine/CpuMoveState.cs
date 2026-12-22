@@ -20,7 +20,7 @@ public class CpuMoveState : CpuBaseState
 
     public override void EnterState()
     {
-        bool facingLeft = _Transform.right.x < 0;
+        bool facingLeft = CpuStateManager.GetHorizontalMovementDirection(_Transform) < 0f;
         bool shouldStop = IsBlockedByUnit(facingLeft) || HasStoppingRangeTarget(facingLeft);
         _context._Animator.SetBool("IsRunning", !shouldStop);
     }
@@ -38,7 +38,8 @@ public class CpuMoveState : CpuBaseState
         _context._Animator.SetFloat("RunningSpeed", _context._ScrStats._AnimationMoveSpeed * (_context._Stats._MoveSpeed/_context._ScrStats._MoveSpeed));
 
         _Stats.TickActionCooldowns(Time.deltaTime);
-        bool facingLeft = _Transform.right.x < 0;
+        float movementDirectionX = CpuStateManager.GetHorizontalMovementDirection(_Transform);
+        bool facingLeft = movementDirectionX < 0f;
 
         UpdatePlayerDangerSignal(facingLeft);
 
@@ -87,7 +88,7 @@ public class CpuMoveState : CpuBaseState
         }
 
         // ── Step 4: Nothing to do — move forward ──────────────────────────
-        _Body.linearVelocity = new Vector2(_Stats._MoveSpeed * _Transform.right.x, _Body.linearVelocity.y);
+        _Body.linearVelocity = new Vector2(_Stats._MoveSpeed * movementDirectionX, _Body.linearVelocity.y);
         _context._Animator.SetBool("IsRunning", true);
     }
 

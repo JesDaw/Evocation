@@ -71,7 +71,7 @@ public class BalanceCSVExporter : MonoBehaviour
 
         // ── 2. CLAN-BY-CLAN BREAKDOWN WITH STATS ────────────────────────
         csv.AppendLine("ROSTER & CLAN STATISTICS");
-        string header = "Clan,Row Type,Unit Name,Spawn Cost,Calculated Power,Discrepancy (Power - Cost),Max Health,Attack Dmg,Move Speed,Horizontal Range,Attack Freq (hits/s),KB Dmg,KB Max HP,Max Targets,RPS Type,Notes";
+        string header = "Clan,Row Type,Unit Name,Spawn Cost,Calculated Power,Discrepancy (Power - Cost),Max Health,Attack Dmg,Move Speed,Horizontal Range,Attack Freq (hits/s),KB Dmg,KB Max HP,Max Targets";
         csv.AppendLine(header);
 
         if (all_clan_stats != null)
@@ -87,8 +87,8 @@ public class BalanceCSVExporter : MonoBehaviour
                 {
                     foreach (var cd in clan.all_stats_scripts)
                     {
-                        if (cd == null || cd.scriptableStats == null) continue;
-                        var s = cd.scriptableStats;
+                        if (cd == null) continue;
+                        var s = cd;
 
                         float cycleSec = BalanceSimulationRunner.GetTrueAttackCycleSeconds(s);
                         float freq = 1f / Mathf.Max(cycleSec, 0.05f);
@@ -107,14 +107,12 @@ public class BalanceCSVExporter : MonoBehaviour
                             freq = freq,
                             kbd = s._KnockBackDamage,
                             kbh = s._KnockBackMaxHealth,
-                            maxTargets = PowerMath.GetProfile(s).MaxTargets,
-                            rps = s.RPS_Type,
-                            notes = s.OtherNotes?.Replace(",", ";").Replace("\n", " ")
+                            maxTargets = PowerMath.GetProfile(s).MaxTargets
                         };
                         clanUnits.Add(row);
 
                         // Character row
-                        csv.AppendLine($"\"{row.clan}\",Unit,\"{row.name}\",{row.cost},{row.calcPower:F1},{row.discrepancy:F1},{row.hp},{row.atk},{row.move:F2},{row.range:F2},{row.freq:F2},{row.kbd:F1},{row.kbh:F1},{row.maxTargets},\"{row.rps}\",\"{row.notes}\"");
+                        csv.AppendLine($"\"{row.clan}\",Unit,\"{row.name}\",{row.cost},{row.calcPower:F1},{row.discrepancy:F1},{row.hp},{row.atk},{row.move:F2},{row.range:F2},{row.freq:F2},{row.kbd:F1},{row.kbh:F1},{row.maxTargets}");
                     }
                 }
 
@@ -124,7 +122,7 @@ public class BalanceCSVExporter : MonoBehaviour
                 }
                 else
                 {
-                    csv.AppendLine($"\"{theme}\",Empty Clan,,0,0,0,0,0,0,0,0,0,0,,");
+                    csv.AppendLine($"\"{theme}\",Empty Clan,,0,0,0,0,0,0,0,0,0,0");
                 }
 
                 csv.AppendLine(); // Blank line between clans
@@ -183,18 +181,18 @@ public class BalanceCSVExporter : MonoBehaviour
         }
 
         // 1. AVERAGE
-        csv.AppendLine($"\"{theme}\",AVERAGE,({n} Units),{Avg(costs):F1},{Avg(powers):F1},{Avg(discs):F1},{Avg(hps):F1},{Avg(atks):F1},{Avg(moves):F2},{Avg(ranges):F2},{Avg(freqs):F2},{Avg(kbds):F1},{Avg(kbhs):F1},{Avg(targets):F1},,");
+        csv.AppendLine($"\"{theme}\",AVERAGE,({n} Units),{Avg(costs):F1},{Avg(powers):F1},{Avg(discs):F1},{Avg(hps):F1},{Avg(atks):F1},{Avg(moves):F2},{Avg(ranges):F2},{Avg(freqs):F2},{Avg(kbds):F1},{Avg(kbhs):F1},{Avg(targets):F1}");
 
         // 2. STANDARD DEVIATION
-        csv.AppendLine($"\"{theme}\",STD DEV,,{StdDev(costs):F1},{StdDev(powers):F1},{StdDev(discs):F1},{StdDev(hps):F1},{StdDev(atks):F1},{StdDev(moves):F2},{StdDev(ranges):F2},{StdDev(freqs):F2},{StdDev(kbds):F1},{StdDev(kbhs):F1},{StdDev(targets):F1},,");
+        csv.AppendLine($"\"{theme}\",STD DEV,,{StdDev(costs):F1},{StdDev(powers):F1},{StdDev(discs):F1},{StdDev(hps):F1},{StdDev(atks):F1},{StdDev(moves):F2},{StdDev(ranges):F2},{StdDev(freqs):F2},{StdDev(kbds):F1},{StdDev(kbhs):F1},{StdDev(targets):F1}");
 
         // 3. RANGE (MAX - MIN)
-        csv.AppendLine($"\"{theme}\",RANGE (Max-Min),,{Range(costs):F1},{Range(powers):F1},{Range(discs):F1},{Range(hps):F1},{Range(atks):F1},{Range(moves):F2},{Range(ranges):F2},{Range(freqs):F2},{Range(kbds):F1},{Range(kbhs):F1},{Range(targets):F1},,");
+        csv.AppendLine($"\"{theme}\",RANGE (Max-Min),,{Range(costs):F1},{Range(powers):F1},{Range(discs):F1},{Range(hps):F1},{Range(atks):F1},{Range(moves):F2},{Range(ranges):F2},{Range(freqs):F2},{Range(kbds):F1},{Range(kbhs):F1},{Range(targets):F1}");
     }
 
     private struct UnitRowData
     {
-        public string clan, name, rps, notes;
+        public string clan, name;
         public float cost, calcPower, discrepancy, hp, atk, move, range, freq, kbd, kbh;
         public int maxTargets;
     }

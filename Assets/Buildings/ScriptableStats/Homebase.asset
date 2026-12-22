@@ -12,20 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 238e13654c5efff43b776bb1e518c913, type: 3}
   m_Name: Homebase
   m_EditorClassIdentifier: 
-  Theme: 
-  ODS: 
-  RPS_Type: 
-  OtherNotes: 
-  spawnSound: null
-  _spawnCooldown: 0
-  Level_Total: 14.656026
-  Level_Discrepancy: 14.656026
-  _CalculatedPower: 14.656026
-  _ValueDiscrepancy: 14.656026
-  Attack: 0
-  Defense: 0
-  SpaceControl: 0
-  AttackFrequency: 0
+  characterData:
+    spawnSound: null
+  valueAndLevelBreakdown:
+    _spawnCooldown: 0
+    Level_Total: 14.656026
+    Level_Discrepancy: 14.656026
+    _CalculatedPower: 14.656026
+    _ValueDiscrepancy: 14.656026
+    Attack: 0
+    Defense: 0
+    SpaceControl: 0
+    AttackFrequency: 0
   _AttackDamage: 0
   _KnockBackDamage: 0
   _MoveSpeed: 0
@@ -38,14 +36,15 @@ MonoBehaviour:
   _KnockBackVelocity: 0
   _KnockBackAngle: 45
   combatActions: []
-  _Rotate: 0
-  _animator: {fileID: 0}
-  _Sprites: []
-  _AnimationMoveSpeed: 1
-  vfx: []
-  vfxOffsets: []
-  _AnimationStartupTime: 0
-  _AnimationRecoveryTime: 0
-  level: 1
-  xp_to_next_lvl: 100
-  ExpCostMultiplier: 0.5
+  visualsAndAnimation:
+    _animator: {fileID: 0}
+    _Sprites: []
+    _AnimationMoveSpeed: 1
+    vfx: []
+    vfxOffsets: []
+    _AnimationStartupTime: 0
+    _AnimationRecoveryTime: 0
+  levelProgression:
+    level: 1
+    xp_to_next_lvl: 100
+    ExpCostMultiplier: 0.5

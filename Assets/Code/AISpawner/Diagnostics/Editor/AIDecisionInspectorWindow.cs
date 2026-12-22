@@ -902,7 +902,6 @@ public class AIDecisionInspectorWindow : EditorWindow
         EditorGUILayout.BeginVertical(EditorStyles.helpBox);
 
         Line("First observed", "tick #" + u.firstSeenTick + ", t = " + u.firstSeenTime.ToString("F1") + "s   (later asset edits are not reflected here)");
-        Line("Theme / RPS type / ODS", Txt(u.theme) + "  /  " + Txt(u.rpsType) + "  /  " + Txt(u.ods));
         Line("Spawn cost / cooldown", u.spawnCost.ToString("0.##") + "  /  " + u.spawnCooldown.ToString("0.##") + "s");
         Line("Calculated power / value discrepancy", u.calculatedPower.ToString("F2") + "  /  " + u.valueDiscrepancy.ToString("F2") + "   (stored in the asset by the balance tools; may be stale)");
 

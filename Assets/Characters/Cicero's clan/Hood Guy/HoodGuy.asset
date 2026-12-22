@@ -12,20 +12,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 238e13654c5efff43b776bb1e518c913, type: 3}
   m_Name: HoodGuy
   m_EditorClassIdentifier: 
-  Theme: 
-  ODS: 
-  RPS_Type: 
-  OtherNotes: 
-  spawnSound: null
-  _spawnCooldown: 1
-  Level_Total: 76.54219
-  Level_Discrepancy: 56.54219
-  _CalculatedPower: 76.54219
-  _ValueDiscrepancy: 56.54219
-  Attack: 30.455359
-  Defense: 5.6156144
-  SpaceControl: 1.6505798
-  AttackFrequency: 0.0073946267
+  characterData:
+    characterName: Hooded Guy
+    RelationshipClanID: 0
+    RelationshipLevelRequironment: 0
+    description: "Shoots long-range projectiles\nMove Speed: Medium\nAttack Speed: Medium\nAttack Power: Medium\nDefense: Low"
+    portrait: {fileID: -4132087092514479016, guid: 266fcdf9b3ac145849169bdd0cad53ed, type: 3}
+    headshot: {fileID: -5708720031820554615, guid: 65ad0d0223c4d473fa730df28ad3e0bb, type: 3}
+    soundEffect:
+      sound:
+        Guid:
+          Data1: -417066992
+          Data2: 1224064050
+          Data3: 44936350
+          Data4: -1112304899
+        Path: event:/SFX/MenuesAndUI/CharacterSelect/UIHoodedGuySelect
+    spawnSound: null
+  valueAndLevelBreakdown:
+    _spawnCooldown: 1
+    Level_Total: 76.54219
+    Level_Discrepancy: 56.54219
+    _CalculatedPower: 76.54219
+    _ValueDiscrepancy: 56.54219
+    Attack: 30.455359
+    Defense: 5.6156144
+    SpaceControl: 1.6505798
+    AttackFrequency: 0.0073946267
   _AttackDamage: 15
   _KnockBackDamage: 5
   _MoveSpeed: 4
@@ -145,14 +157,15 @@ MonoBehaviour:
     zoneSticky: 0
     excludeCasterFromZone: 0
     applicationMode: 0
-  _Rotate: 0
-  _animator: {fileID: 0}
-  _Sprites: []
-  _AnimationMoveSpeed: 1
-  vfx: []
-  vfxOffsets: []
-  _AnimationStartupTime: 27
-  _AnimationRecoveryTime: 30
-  level: 1
-  xp_to_next_lvl: 100
-  ExpCostMultiplier: 0.5
+  visualsAndAnimation:
+    _animator: {fileID: 0}
+    _Sprites: []
+    _AnimationMoveSpeed: 1
+    vfx: []
+    vfxOffsets: []
+    _AnimationStartupTime: 27
+    _AnimationRecoveryTime: 30
+  levelProgression:
+    level: 1
+    xp_to_next_lvl: 100
+    ExpCostMultiplier: 0.5

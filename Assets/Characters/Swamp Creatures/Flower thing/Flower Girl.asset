@@ -11,21 +11,42 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 238e13654c5efff43b776bb1e518c913, type: 3}
   m_Name: Flower Girl
-  m_EditorClassIdentifier: 
-  Theme: 
-  ODS: 
-  RPS_Type: 
-  OtherNotes: 
-  spawnSound: null
-  _spawnCooldown: 1
-  Level_Total: 23.891861
-  Level_Discrepancy: 8.891861
-  _CalculatedPower: 23.891861
-  _ValueDiscrepancy: 8.891861
-  Attack: 30.455359
-  Defense: 5.6156144
-  SpaceControl: 1.6505798
-  AttackFrequency: 0.0073946267
+  m_EditorClassIdentifier:
+  characterData:
+    characterName: Flower Girl
+    RelationshipClanID: 0
+    RelationshipLevelRequironment: 0
+    description: 'Shoots long-range projectiles
+
+      Move Speed: Medium
+
+      Attack
+      Speed: Medium
+
+      Attack Power: Medium
+
+      Defense: Low'
+    portrait: {fileID: 350614082494666285, guid: 94d7ab094539e497baf623a4b549cc0e, type: 3}
+    headshot: {fileID: 350614082494666285, guid: 94d7ab094539e497baf623a4b549cc0e, type: 3}
+    soundEffect:
+      sound:
+        Guid:
+          Data1: -417066992
+          Data2: 1224064050
+          Data3: 44936350
+          Data4: -1112304899
+        Path: event:/SFX/MenuesAndUI/CharacterSelect/UIHoodedGuySelect
+    spawnSound: null
+  valueAndLevelBreakdown:
+    _spawnCooldown: 1
+    Level_Total: 23.891861
+    Level_Discrepancy: 8.891861
+    _CalculatedPower: 23.891861
+    _ValueDiscrepancy: 8.891861
+    Attack: 30.455359
+    Defense: 5.6156144
+    SpaceControl: 1.6505798
+    AttackFrequency: 0.0073946267
   _AttackDamage: 15
   _KnockBackDamage: 5
   _MoveSpeed: 4
@@ -145,23 +166,24 @@ MonoBehaviour:
     zoneSticky: 0
     excludeCasterFromZone: 0
     applicationMode: 0
-  _Rotate: 0
-  _animator: {fileID: 22100000, guid: cea8245ff46d6a34bad93c8e0fa247b0, type: 2}
-  _Sprites:
-  - Key: 0
-    Rig: {fileID: 6613604317219422876, guid: bec26b667ac5f434db0ef9ba4ca3e490, type: 3}
-    Offset: {x: 0, y: -0.8}
-  - Key: 1
-    Rig: {fileID: 6613604317219422876, guid: bec26b667ac5f434db0ef9ba4ca3e490, type: 3}
-    Offset: {x: 0, y: -0.8}
-  - Key: 2
-    Rig: {fileID: 6613604317219422876, guid: bec26b667ac5f434db0ef9ba4ca3e490, type: 3}
-    Offset: {x: 0, y: -0.8}
-  _AnimationMoveSpeed: 1
-  vfx: []
-  vfxOffsets: []
-  _AnimationStartupTime: 2183.3335
-  _AnimationRecoveryTime: 3316.6665
-  level: 1
-  xp_to_next_lvl: 100
-  ExpCostMultiplier: 0.5
+  visualsAndAnimation:
+    _animator: {fileID: 22100000, guid: cea8245ff46d6a34bad93c8e0fa247b0, type: 2}
+    _Sprites:
+    - Key: 0
+      Rig: {fileID: 6613604317219422876, guid: bec26b667ac5f434db0ef9ba4ca3e490, type: 3}
+      Offset: {x: 0, y: -0.8}
+    - Key: 1
+      Rig: {fileID: 6613604317219422876, guid: bec26b667ac5f434db0ef9ba4ca3e490, type: 3}
+      Offset: {x: 0, y: -0.8}
+    - Key: 2
+      Rig: {fileID: 6613604317219422876, guid: bec26b667ac5f434db0ef9ba4ca3e490, type: 3}
+      Offset: {x: 0, y: -0.8}
+    _AnimationMoveSpeed: 1
+    vfx: []
+    vfxOffsets: []
+    _AnimationStartupTime: 2183.3335
+    _AnimationRecoveryTime: 3316.6665
+  levelProgression:
+    level: 1
+    xp_to_next_lvl: 100
+    ExpCostMultiplier: 0.5

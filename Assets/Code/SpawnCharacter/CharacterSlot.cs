@@ -107,25 +107,25 @@ public class CharacterSlot : MonoBehaviour
     /// <summary>
     /// Equips the CPU character AND updates CharacterHeadshot, Price, and HotkeyButton all together!
     /// </summary>
-    public void EquipCPU(CharacterData data)
+    public void EquipCPU(ScriptableStats data)
     {
         EnsureInitialized();
 
         if (IsPlayerSlot) return;
 
-        if (data == null || data.scriptableStats == null)
+        if (data == null)
         {
             UnequipCPU();
             return;
         }
 
-        characterStats = data.scriptableStats;
+        characterStats = data;
 
         if (headshotImage != null)
         {
             headshotImage.gameObject.SetActive(true);
             headshotImage.enabled = true;
-            headshotImage.sprite = data.headshot;
+            headshotImage.sprite = data.characterData.headshot;
         }
         else
         {
@@ -272,7 +272,7 @@ public class CharacterSlot : MonoBehaviour
         {
             nextSpawnableTime = Time.time + characterStats._spawnCooldown;
             cooldownFinished = false;
-            if (characterStats.spawnSound != null) characterStats.spawnSound.Play();
+            if (characterStats.characterData.spawnSound != null) characterStats.characterData.spawnSound.Play();
             else defaultSpawnSound?.Play();
             if (showDebugLogs) Debug.Log($"Player spawned: {characterStats.name}");
         }

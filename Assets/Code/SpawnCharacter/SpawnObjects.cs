@@ -23,7 +23,7 @@ public class SpawnObjects : MonoBehaviour
     [SerializeField] Sprite allyMiniMapIcon;
 
     [Header("CPU Zone Anchors")]
-    [SerializeField] Vector3 enemyEffectZoneLocalPosition = new Vector3(0f, 0.8f, 0f);
+    [SerializeField] Vector3 enemyEffectZoneLocalPosition = new Vector3(0f, -0.8f, 0f);
     [SerializeField] Vector3 allyEffectZoneLocalPosition = new Vector3(0f, -0.785f, 0f);
     [SerializeField] Transform cpuContainer;
     [SerializeField] Transform playerContainer;
@@ -51,8 +51,8 @@ public class SpawnObjects : MonoBehaviour
     public const string PLAYER_MID_LAYER = "Player/MidLane";
 
     // Used only for contact-geometry coordinate conversion; does not choose a lane.
-    public bool HasSpawnLocation => spawnLocation != null;
-    public float SpawnWorldX => spawnLocation != null ? spawnLocation.position.x : transform.position.x;
+    public bool HasSpawnLocation => cpuContainer != null;
+    public float SpawnWorldX => cpuContainer != null ? cpuContainer.position.x : transform.position.x;
 
     public bool SpawningIsActive
     {
@@ -88,8 +88,8 @@ public class SpawnObjects : MonoBehaviour
 
     void Start()
     {
-        if (spawnLocation == null)
-            Debug.LogError("[SpawnObjects] No spawn location set!");
+        if (cpuContainer == null)
+            Debug.LogError("[SpawnObjects] No CPU container set!");
 
         if (cpuPrefab == null)
             Debug.LogError("[SpawnObjects] No CPU prefab assigned!");
@@ -141,10 +141,10 @@ public class SpawnObjects : MonoBehaviour
             return null;
         }
 
-        if (cpuPrefab == null || spawnLocation == null)
+        if (cpuPrefab == null || cpuContainer == null)
         {
             Debug.LogError(
-                "[SpawnObjects] CPU prefab or spawn location is missing.");
+                "[SpawnObjects] CPU prefab or CPU container is missing.");
 
             return null;
         }
@@ -211,11 +211,10 @@ public class SpawnObjects : MonoBehaviour
         if (!spawningEnabled)
             return null;
 
-        if (stats == null || cpuPrefab == null ||
-            spawnLocation == null)
+        if (stats == null || cpuPrefab == null || cpuContainer == null)
         {
             Debug.LogWarning(
-                "[SpawnObjects] Cannot spawn CPU: missing stats, prefab, or spawn location.");
+                "[SpawnObjects] Cannot spawn CPU: missing stats, prefab, or CPU container.");
 
             return null;
         }
@@ -230,10 +229,11 @@ public class SpawnObjects : MonoBehaviour
 
         GameObject spawnedUnit = Instantiate(
             cpuPrefab,
-            spawnLocation.position,
-            spawnLocation.rotation,
+            cpuContainer.position,
+            GetUprightCpuRotation(cpuContainer),
             cpuContainer
         );
+        spawnedUnit.transform.rotation = GetUprightCpuRotation(cpuContainer);
 
         Stats unitStats = spawnedUnit.GetComponent<Stats>();
 
@@ -261,6 +261,7 @@ public class SpawnObjects : MonoBehaviour
         );
         RandomizeAppearancePosition(spawnedUnit);
         ApplySpawnTint(spawnedUnit, unitTint, unitTintStrength);
+        spawnedUnit.transform.rotation = GetUprightCpuRotation(cpuContainer);
 
         onSpawn?.Invoke(spawnedUnit);
 
@@ -286,17 +287,6 @@ public class SpawnObjects : MonoBehaviour
 
         SetCpuTeamLayer(unit, isEnemy);
 
-        // The original enemy prefab's Rig used a 180-degree X rotation while
-        // the friend prefab's Rig was unrotated. Keep that distinction on the
-        // shared prefab so child and fallback rigs stay upright for both teams.
-        Transform rigTransform = unit.transform.Find("Appearance/Rig");
-        if (rigTransform != null)
-            rigTransform.localRotation = isEnemy
-                ? Quaternion.Euler(180f, 0f, 0f)
-                : Quaternion.identity;
-        else
-            Debug.LogWarning($"[SpawnObjects] Appearance/Rig is missing on {unit.name}.");
-
         Transform iconTransform = unit.transform.Find("MiniMapIcon");
         SpriteRenderer iconRenderer = iconTransform != null
             ? iconTransform.GetComponent<SpriteRenderer>()
@@ -315,6 +305,12 @@ public class SpawnObjects : MonoBehaviour
             effectZoneLocation.localPosition = effectZoneLocalPosition;
         else
             Debug.LogWarning($"[SpawnObjects] EffectZoneLocation is missing on {unit.name}.");
+    }
+
+    public static Quaternion GetUprightCpuRotation(Transform directionSource)
+    {
+        float yaw = directionSource != null ? directionSource.localEulerAngles.y : 0f;
+        return Quaternion.Euler(0f, yaw, 0f);
     }
 
     public static void SetCpuTeamLayer(GameObject unit, bool isEnemy)

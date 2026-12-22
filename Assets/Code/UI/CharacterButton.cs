@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 public class CharacterButton : MonoBehaviour
 {
-    public CharacterData Character { get; private set; }
+    public ScriptableStats Character { get; private set; }
     
     [Tooltip("Auto-fills with the child 'Loadout slot' Image if left blank")]
     [SerializeField] Image headshotFrame;
@@ -19,10 +19,10 @@ public class CharacterButton : MonoBehaviour
         }
     }
 
-    public void AssignCharacter(CharacterData newCharacter)
+    public void AssignCharacter(ScriptableStats newCharacter)
     {
         Character = newCharacter;
-        if (debugLogs) Debug.Log($"{gameObject.name} assigned character: {(Character != null ? Character.characterName : "None")}");
+        if (debugLogs) Debug.Log($"{gameObject.name} assigned character: {(Character != null ? Character.characterData.characterName : "None")}");
         UpdateFrame();
     }
 
@@ -38,7 +38,7 @@ public class CharacterButton : MonoBehaviour
 
         bool hasCharacter = Character != null;
         headshotFrame.enabled = hasCharacter;
-        headshotFrame.sprite = hasCharacter ? Character.headshot : null;
+        headshotFrame.sprite = hasCharacter ? Character.characterData.headshot : null;
     }
 
     public void OnClick()
