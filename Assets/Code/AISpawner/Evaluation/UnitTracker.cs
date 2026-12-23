@@ -248,14 +248,14 @@ public class UnitTracker : MonoBehaviour
                 EnemyBase.position,
                 maxDistance,
                 extraCharacter,
-                extraCharacterCopies) * 100f;
+                extraCharacterCopies);
         }
 
         return ExpectedOutcomeCalculator.CalculateExpectedOutcome(
             allEnemyUnits,
             allPlayerUnits,
             extraCharacter,
-            extraCharacterCopies) * 100f;
+            extraCharacterCopies);
     }
 
     sealed class ZoneCombatSnapshot

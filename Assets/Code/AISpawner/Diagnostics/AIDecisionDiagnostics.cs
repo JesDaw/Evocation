@@ -22,11 +22,7 @@ namespace AIDecisionTrace
             this.message = message;
         }
     }
-
-    /// <summary>
-    /// Pure functions over snapshots. They describe what was observed; they never decide anything.
-    /// Intentional behaviours (saving, waiting) are reported as Info, not as problems.
-    /// </summary>
+    
     public static class AIDecisionDiagnostics
     {
         public const int StallNoticeTicks = 10;

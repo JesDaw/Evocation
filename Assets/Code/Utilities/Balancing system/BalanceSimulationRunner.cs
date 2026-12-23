@@ -10,6 +10,7 @@ using UnityEditor;
 
 public class BalanceSimulationRunner : MonoBehaviour
 {
+    const float AccuracyTargetRSquared = 0.95f;
     [Header("1. Spawner References")]
     [Tooltip("The Allied SpawnObjects component (spawns test characters on player side).")]
     public SpawnObjects alliedSpawner;
@@ -115,6 +116,50 @@ public class BalanceSimulationRunner : MonoBehaviour
     [Tooltip("Tolerance in world units for considering the attacker to have reached the defender spawn X goal.")]
     [Min(0f)] public float stallGoalTolerance = 0.15f;
 
+    [Header("6B. Reactive 1v1 Validation")]
+    [Tooltip("Run real one-on-one battles and compare ExpectedOutcomeCalculator's predicted health margin with the signed remaining-health margin.")]
+    public bool runReactiveOutcomeTrials = true;
+    [Tooltip("Generate every unique pairing from the tested roster. Self-mirror matchups are excluded.")]
+    public bool reactiveUseAllPairs = true;
+    [Tooltip("All-pairs mode uses generated synthetic profiles too. Leave OFF for normal validation runs to avoid an unexpectedly large matchup matrix.")]
+    public bool reactiveIncludeSyntheticProfiles = false;
+    [Tooltip("Used only when reactiveUseAllPairs is false. Team A is the negative side; Team B is the positive side.")]
+    public List<ReactivePairing> reactiveSelectedPairs = new List<ReactivePairing>();
+    [Min(1)] public int reactiveTrialsPerPair = 3;
+    [Tooltip("Run each pairing with both physical orientations to expose side/order effects in the exported trial rows.")]
+    public bool reactiveTestBothOrientations = true;
+    [Min(1f)] public float reactiveTrialDurationSeconds = 60f;
+    [Min(0.1f)] public float reactiveStartingSeparation = 16f;
+    [Min(0f)] public float reactiveStartupGraceSeconds = 0.15f;
+
+    [System.Serializable]
+    public class ReactivePairing
+    {
+        public ScriptableStats teamA;
+        public ScriptableStats teamB;
+    }
+
+    [System.Serializable]
+    public class ReactiveTrialResult
+    {
+        public string teamAName;
+        public string teamBName;
+        public int repeat;
+        public int orientation;
+        public float predictedHealthMargin;
+        public float actualHealthMargin;
+        public float absolutePredictionError;
+        public float durationSeconds;
+        public float teamAInitialHp;
+        public float teamBInitialHp;
+        public float teamARemainingHp;
+        public float teamBRemainingHp;
+        public string outcome;
+        public bool validForAccuracy;
+        public int accuracyRank;
+        public bool flaggedForInspection;
+    }
+
     [HideInInspector] public float frontlineVelocityWeight = 0.25f;
     [HideInInspector] public float anchorHpJitterFraction = 0.20f;
     [HideInInspector] public float combatEngagementDistance = 0f;
@@ -148,6 +193,8 @@ public class BalanceSimulationRunner : MonoBehaviour
     public float combatSyntheticHoldoutRSquared;
     public float groundSyntheticHoldoutRSquared;
     public float stallSyntheticHoldoutRSquared;
+    [Tooltip("R² comparing ExpectedOutcomeCalculator's signed health-margin predictions with actual signed remaining-health margins from valid 1v1 trials. Timed-out trials are excluded.")]
+    public float reactiveHealthMarginRSquared = -999f;
     [Tooltip("Raw unconstrained log-regression movement coefficients; compare these to the actual model coefficient to detect clamping.")]
     public float combatRawMovementCoefficient;
     public float groundRawMovementCoefficient;
@@ -155,6 +202,7 @@ public class BalanceSimulationRunner : MonoBehaviour
     [Tooltip("Actual number of synthetic profiles used to train objective regressions.")]
     public int objectiveTrainingSampleCount;
     public int objectiveSyntheticHoldoutCount;
+    public List<ReactiveTrialResult> reactiveTrialResults = new List<ReactiveTrialResult>();
 
 
     [Header("9. Configuration & Export")]
@@ -220,6 +268,7 @@ public class BalanceSimulationRunner : MonoBehaviour
         public float stallBreakEvenIncomePerSecond;
         public bool stallBreakEvenIsUpperBound;
         public bool stallResultCensored;
+        public bool passiveResultValid;
         public float stallPredictedAdditionalDelaySeconds;
         public float combatPredictedEffectiveness;
         public float groundPredictedEffectiveness;
@@ -635,6 +684,7 @@ public class BalanceSimulationRunner : MonoBehaviour
                 stallAdditionalDelay > 0.0001f ? candidate._spawnCost / stallAdditionalDelay : -1f;
             bool stallCensored = stallSamples.Count > 0 && CountStallSamples(stallSamples, x => x.resultCensored) > 0;
             bool baselineCensored = stallSamples.Count > 0 && CountStallSamples(stallSamples, x => !x.baselineReached) > 0;
+            bool passiveResultValid = stallSamples.Count > 0 && !stallCensored && !baselineCensored;
             bool stallBreakEvenUpperBound = stallCensored && !baselineCensored && stallAdditionalDelay > 0.0001f;
 
             if (i == 0 && candidate == anchorUnit)
@@ -687,6 +737,7 @@ public class BalanceSimulationRunner : MonoBehaviour
                 stallBreakEvenIncomePerSecond = stallBreakEven,
                 stallBreakEvenIsUpperBound = stallBreakEvenUpperBound,
                 stallResultCensored = stallCensored,
+                passiveResultValid = passiveResultValid,
                 goalDistanceMeters = runStallTrials ? stallGoalDistance : AverageSamples(samples, x => x.goalDistanceMeters),
                 goalX = runStallTrials ? stallGoalX : AverageSamples(samples, x => x.goalX),
                 timeTo25PercentGoalSeconds = AverageReachedTime(samples, x => x.timeTo25PercentGoalSeconds),
@@ -712,6 +763,40 @@ public class BalanceSimulationRunner : MonoBehaviour
             });
         }
 
+        if (runReactiveOutcomeTrials)
+        {
+            List<ScriptableStats> reactiveRoster = reactiveIncludeSyntheticProfiles
+                ? testPool
+                : GatherAllRosterUnits();
+            List<ReactivePairing> pairings = BuildReactivePairings(reactiveRoster);
+            reactiveTrialResults.Clear();
+            int reactiveOrientationCount = reactiveTestBothOrientations ? 2 : 1;
+            int reactiveTotal = pairings.Count * Mathf.Max(1, reactiveTrialsPerPair) * reactiveOrientationCount;
+            int reactiveCompleted = 0;
+            foreach (ReactivePairing pairing in pairings)
+            {
+                for (int repeat = 0; repeat < Mathf.Max(1, reactiveTrialsPerPair); repeat++)
+                {
+                    for (int orientation = 0; orientation < reactiveOrientationCount; orientation++)
+                    {
+                        realTimeElapsedSeconds = (float)_realTimeStopwatch.Elapsed.TotalSeconds;
+                        currentStatus = $"[{realTimeElapsedSeconds:F1}s] Reactive 1v1 [{reactiveCompleted + 1}/{reactiveTotal}] {pairing.teamA.name} vs {pairing.teamB.name}";
+                        ReactiveTrialResult reactiveResult = null;
+                        yield return StartCoroutine(RunReactivePairTrial(pairing, repeat + 1, orientation, result => reactiveResult = result));
+                        if (reactiveResult != null) reactiveTrialResults.Add(reactiveResult);
+                        reactiveCompleted++;
+                    }
+                }
+            }
+            RankReactiveTrials();
+            reactiveHealthMarginRSquared = CalculateReactiveHealthMarginRSquared();
+        }
+        else
+        {
+            reactiveTrialResults.Clear();
+            reactiveHealthMarginRSquared = -999f;
+        }
+
         Time.timeScale = _originalTimeScale;
         _hasOriginalTimeScale = false;
         _realTimeStopwatch.Stop();
@@ -725,17 +810,17 @@ public class BalanceSimulationRunner : MonoBehaviour
         // Learn extra delay independently of income rate and spawn cost. Preserve negative net values
         // in the CSV, but the positive Cobb-Douglas response models 1 + nonnegative extra seconds.
         stallElasticities = runStallTrials
-            ? FitObjectiveElasticities(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), "stall extra delay (shifted)", out stallRawMovementCoefficient)
+            ? FitObjectiveElasticities(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), "passive extra delay (shifted)", out stallRawMovementCoefficient, r => r.passiveResultValid)
             : default;
         combatValidationRSquared = CalculateObjectiveValidationRSquared(r => r.combatEffectivenessScore, combatElasticities, false);
         groundValidationRSquared = CalculateObjectiveValidationRSquared(r => 1f + r.groundEffectivenessScore, groundElasticities, false);
         stallValidationRSquared = runStallTrials
-            ? CalculateObjectiveValidationRSquared(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), stallElasticities, false)
+            ? CalculateObjectiveValidationRSquared(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), stallElasticities, false, r => r.passiveResultValid)
             : 0f;
         combatSyntheticHoldoutRSquared = CalculateObjectiveValidationRSquared(r => r.combatEffectivenessScore, combatElasticities, true);
         groundSyntheticHoldoutRSquared = CalculateObjectiveValidationRSquared(r => 1f + r.groundEffectivenessScore, groundElasticities, true);
         stallSyntheticHoldoutRSquared = runStallTrials
-            ? CalculateObjectiveValidationRSquared(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), stallElasticities, true)
+            ? CalculateObjectiveValidationRSquared(r => 1f + Mathf.Max(0f, r.stallAdditionalDelaySeconds), stallElasticities, true, r => r.passiveResultValid)
             : 0f;
 #if UNITY_EDITOR
         if (balanceConfig != null && (saveFittedModelsToBalanceConfig || autoUpdateScriptableStats))
@@ -771,9 +856,171 @@ public class BalanceSimulationRunner : MonoBehaviour
 
         CalculateHeldOutValidationRSquared();
         if (autoUpdateScriptableStats) UpdateAllScriptableStatsAndClans();
-        currentStatus = $"Done in {realTimeElapsedSeconds:F1}s real time! Synthetic-fit Combat R²={combatElasticities.rSquared:F3}, Ground={groundElasticities.rSquared:F3}, Stall={stallElasticities.rSquared:F3}; independent real-roster Combat={combatValidationRSquared:F3}, Ground={groundValidationRSquared:F3}, Stall={stallValidationRSquared:F3}. Legacy composite R²={elasticities.rSquared:F3}.";
+        currentStatus = $"Done in {realTimeElapsedSeconds:F1}s real time! Accuracy target R²>{AccuracyTargetRSquared:F2}. Reactive 1v1={reactiveHealthMarginRSquared:F3}; Proactive held-out={groundValidationRSquared:F3} (synthetic holdout {groundSyntheticHoldoutRSquared:F3}); Passive held-out={stallValidationRSquared:F3} (synthetic holdout {stallSyntheticHoldoutRSquared:F3}).";
         Debug.Log($"<b>[BalanceSim] {currentStatus}</b>");
         isRunning = false;
+    }
+
+    List<ReactivePairing> BuildReactivePairings(List<ScriptableStats> roster)
+    {
+        List<ReactivePairing> pairings = new List<ReactivePairing>();
+        if (reactiveUseAllPairs)
+        {
+            for (int i = 0; i < roster.Count; i++)
+            {
+                if (roster[i] == null) continue;
+                for (int j = i + 1; j < roster.Count; j++)
+                {
+                    if (roster[j] == null || roster[i] == roster[j]) continue;
+                    pairings.Add(new ReactivePairing { teamA = roster[i], teamB = roster[j] });
+                }
+            }
+        }
+        else if (reactiveSelectedPairs != null)
+        {
+            foreach (ReactivePairing pairing in reactiveSelectedPairs)
+                if (pairing != null && pairing.teamA != null && pairing.teamB != null && pairing.teamA != pairing.teamB)
+                    pairings.Add(pairing);
+        }
+        return pairings;
+    }
+
+    IEnumerator RunReactivePairTrial(ReactivePairing pairing, int repeat, int orientation, System.Action<ReactiveTrialResult> onComplete)
+    {
+        CleanupTrialObjects();
+        yield return new WaitForFixedUpdate();
+
+        bool teamAOnLeft = orientation == 0;
+        SpawnObjects teamASpawner = teamAOnLeft ? alliedSpawner : enemySpawner;
+        SpawnObjects teamBSpawner = teamAOnLeft ? enemySpawner : alliedSpawner;
+        float centerX = (alliedSpawner.transform.position.x + enemySpawner.transform.position.x) * 0.5f;
+        float halfSeparation = Mathf.Max(0.1f, reactiveStartingSeparation) * 0.5f;
+        float teamAX = centerX + (teamAOnLeft ? -halfSeparation : halfSeparation);
+        float teamBX = centerX + (teamAOnLeft ? halfSeparation : -halfSeparation);
+
+        ReactiveTrialResult result = new ReactiveTrialResult
+        {
+            teamAName = pairing.teamA.name,
+            teamBName = pairing.teamB.name,
+            repeat = repeat,
+            orientation = orientation,
+            outcome = "Invalid"
+        };
+
+        GameObject teamAGO = teamASpawner.SpawnCPU(pairing.teamA);
+        GameObject teamBGO = teamBSpawner.SpawnCPU(pairing.teamB);
+        if (teamAGO == null || teamBGO == null)
+        {
+            if (teamAGO != null) _activeSpawnedObjects.Add(teamAGO);
+            if (teamBGO != null) _activeSpawnedObjects.Add(teamBGO);
+            CleanupTrialObjects();
+            onComplete?.Invoke(result);
+            yield break;
+        }
+
+        _activeSpawnedObjects.Add(teamAGO);
+        _activeSpawnedObjects.Add(teamBGO);
+        teamAGO.transform.position = new Vector3(teamAX, teamASpawner.transform.position.y, teamASpawner.transform.position.z);
+        teamBGO.transform.position = new Vector3(teamBX, teamBSpawner.transform.position.y, teamBSpawner.transform.position.z);
+        Physics2D.SyncTransforms();
+        Stats teamAStats = teamAGO.GetComponent<Stats>();
+        Stats teamBStats = teamBGO.GetComponent<Stats>();
+        if (teamAStats == null || teamBStats == null)
+        {
+            CleanupTrialObjects();
+            onComplete?.Invoke(result);
+            yield break;
+        }
+
+        result.teamAInitialHp = Mathf.Max(0f, teamAStats._CurrentHealth);
+        result.teamBInitialHp = Mathf.Max(0f, teamBStats._CurrentHealth);
+        var aiProfiles = new List<ExpectedOutcomeCalculator.CombatProfile>
+        {
+            ExpectedOutcomeCalculator.BuildCandidateProfile(pairing.teamA)
+        };
+        var playerProfiles = new List<ExpectedOutcomeCalculator.CombatProfile>
+        {
+            ExpectedOutcomeCalculator.BuildCandidateProfile(pairing.teamB)
+        };
+        result.predictedHealthMargin = ExpectedOutcomeCalculator.EvaluateProfiles(aiProfiles, playerProfiles);
+
+        yield return new WaitForSeconds(Mathf.Max(0.11f, reactiveStartupGraceSeconds));
+        float elapsed = 0f;
+        bool ended = false;
+        while (elapsed < reactiveTrialDurationSeconds)
+        {
+            yield return new WaitForFixedUpdate();
+            elapsed += Time.fixedDeltaTime;
+            bool aDead = teamAGO == null || teamAStats == null || teamAStats._IsDead || teamAStats._CurrentHealth <= 0f;
+            bool bDead = teamBGO == null || teamBStats == null || teamBStats._IsDead || teamBStats._CurrentHealth <= 0f;
+            if (aDead || bDead)
+            {
+                result.outcome = aDead && bDead ? "Draw" : aDead ? "TeamB" : "TeamA";
+                ended = true;
+                break;
+            }
+        }
+
+        result.durationSeconds = elapsed;
+        result.teamARemainingHp = teamAGO != null && teamAStats != null ? Mathf.Max(0f, teamAStats._CurrentHealth) : 0f;
+        result.teamBRemainingHp = teamBGO != null && teamBStats != null ? Mathf.Max(0f, teamBStats._CurrentHealth) : 0f;
+        result.validForAccuracy = ended;
+        if (ended)
+        {
+            result.actualHealthMargin = ExpectedOutcomeCalculator.CalculateSignedRemainingHealthMargin(
+                result.teamAInitialHp, result.teamBInitialHp,
+                result.teamARemainingHp, result.teamBRemainingHp);
+            result.absolutePredictionError = Mathf.Abs(result.predictedHealthMargin - result.actualHealthMargin);
+        }
+        else
+        {
+            result.outcome = "Timeout";
+        }
+
+        CleanupTrialObjects();
+        onComplete?.Invoke(result);
+    }
+
+    void RankReactiveTrials()
+    {
+        List<ReactiveTrialResult> valid = new List<ReactiveTrialResult>();
+        foreach (ReactiveTrialResult result in reactiveTrialResults)
+        {
+            result.accuracyRank = 0;
+            result.flaggedForInspection = false;
+            if (result.validForAccuracy) valid.Add(result);
+        }
+        valid.Sort((a, b) => b.absolutePredictionError.CompareTo(a.absolutePredictionError));
+        int flaggedCount = valid.Count == 0 ? 0 : Mathf.CeilToInt(valid.Count * 0.10f);
+        for (int i = 0; i < valid.Count; i++)
+        {
+            valid[i].accuracyRank = i + 1;
+            valid[i].flaggedForInspection = i < flaggedCount;
+        }
+    }
+
+    float CalculateReactiveHealthMarginRSquared()
+    {
+        List<ReactiveTrialResult> valid = new List<ReactiveTrialResult>();
+        foreach (ReactiveTrialResult result in reactiveTrialResults)
+            if (result.validForAccuracy) valid.Add(result);
+        if (valid.Count < 2) return -999f;
+
+        double mean = 0d;
+        foreach (ReactiveTrialResult result in valid) mean += result.actualHealthMargin;
+        mean /= valid.Count;
+        double ssTotal = 0d;
+        double ssResidual = 0d;
+        foreach (ReactiveTrialResult result in valid)
+        {
+            double deviation = result.actualHealthMargin - mean;
+            double error = result.actualHealthMargin - result.predictedHealthMargin;
+            ssTotal += deviation * deviation;
+            ssResidual += error * error;
+        }
+        if (ssTotal <= 1e-8d)
+            return ssResidual <= 1e-8d ? 1f : 0f;
+        return (float)(1d - ssResidual / ssTotal);
     }
 
     void CalculateHeldOutValidationRSquared()
@@ -854,6 +1101,7 @@ public class BalanceSimulationRunner : MonoBehaviour
         csv.AppendLine($"Max Anchors Per Trial,{maxAnchorsPerTrial}");
         csv.AppendLine($"Territory Ground Weight Per 10m,{territoryGroundWeightPer10Meters.ToString("F2", inv)}");
         csv.AppendLine($"Simulation Time Scale,{simulationTimeScale.ToString("F2", inv)}");
+        csv.AppendLine($"Accuracy Target R-Squared,{AccuracyTargetRSquared.ToString("F2", inv)}");
         csv.AppendLine($"Fixed Delta Time,{Time.fixedDeltaTime.ToString("F5", inv)}");
         csv.AppendLine($"Stall Trials Enabled,{runStallTrials}");
         csv.AppendLine($"Stall Income Per Second,{stallIncomePerSecond.ToString("F3", inv)}");
@@ -866,6 +1114,22 @@ public class BalanceSimulationRunner : MonoBehaviour
         csv.AppendLine("Ground Regression Target,log(1 + ground objective meters) to include zero-progress trials");
         csv.AppendLine("Individual MaxTargets Regression,Disabled (AOE requires multiple enemies)");
         csv.AppendLine($"Stall Goal Tolerance,{stallGoalTolerance.ToString("F3", inv)}");
+        csv.AppendLine($"Reactive 1v1 Trials Enabled,{runReactiveOutcomeTrials}");
+        csv.AppendLine($"Reactive Pair Selection,{(reactiveUseAllPairs ? "AllUniqueRosterPairs" : "SelectedPairs")}");
+        csv.AppendLine($"Reactive Include Synthetic Profiles,{reactiveIncludeSyntheticProfiles}");
+        csv.AppendLine($"Reactive Trials Per Pair,{reactiveTrialsPerPair}");
+        csv.AppendLine($"Reactive Test Both Orientations,{reactiveTestBothOrientations}");
+        csv.AppendLine($"Reactive Trial Duration Seconds,{reactiveTrialDurationSeconds.ToString("F2", inv)}");
+        csv.AppendLine($"Reactive Starting Separation,{reactiveStartingSeparation.ToString("F2", inv)}");
+        int reactiveValidCount = 0;
+        int reactiveFlaggedCount = 0;
+        foreach (ReactiveTrialResult reactiveResult in reactiveTrialResults)
+        {
+            if (reactiveResult.validForAccuracy) reactiveValidCount++;
+            if (reactiveResult.flaggedForInspection) reactiveFlaggedCount++;
+        }
+        csv.AppendLine($"Reactive Valid Trial Count,{reactiveValidCount}");
+        csv.AppendLine($"Reactive Flagged Outlier Count,{reactiveFlaggedCount}");
         csv.AppendLine("Objective Validation Method,Fit only designated synthetic training profiles; evaluate real roster and withheld synthetic profiles separately");
         csv.AppendLine($"Objective Synthetic Train Profiles,{objectiveTrainingSampleCount}");
         csv.AppendLine($"Objective Withheld Synthetic Profiles,{objectiveSyntheticHoldoutCount}");
@@ -884,24 +1148,32 @@ public class BalanceSimulationRunner : MonoBehaviour
         csv.AppendLine($"e_KBD,{elasticities.e_KBD.ToString("F6", inv)}");
         csv.AppendLine($"e_KBH,{elasticities.e_KBH.ToString("F6", inv)}");
         csv.AppendLine($"e_MaxTargets,{elasticities.e_MaxTargets.ToString("F6", inv)}");
-        AppendElasticitiesCsv(csv, "COMBAT", combatElasticities, inv);
-        AppendElasticitiesCsv(csv, "GROUND", groundElasticities, inv);
-        AppendElasticitiesCsv(csv, "STALL_ADDITIONAL_DELAY_SHIFTED", stallElasticities, inv);
-        csv.AppendLine($"Combat Held-Out R-Squared,{combatValidationRSquared.ToString("F6", inv)}");
-        csv.AppendLine($"Ground Held-Out R-Squared,{groundValidationRSquared.ToString("F6", inv)}");
-        csv.AppendLine($"Stall Held-Out R-Squared,{stallValidationRSquared.ToString("F6", inv)}");
-        csv.AppendLine($"Combat Synthetic Holdout R-Squared,{combatSyntheticHoldoutRSquared.ToString("F6", inv)}");
-        csv.AppendLine($"Ground Synthetic Holdout R-Squared,{groundSyntheticHoldoutRSquared.ToString("F6", inv)}");
-        csv.AppendLine($"Stall Synthetic Holdout R-Squared,{stallSyntheticHoldoutRSquared.ToString("F6", inv)}");
+        AppendElasticitiesCsv(csv, "LEGACY_COMBAT_DAMAGE", combatElasticities, inv);
+        AppendElasticitiesCsv(csv, "PROACTIVE", groundElasticities, inv);
+        AppendElasticitiesCsv(csv, "PASSIVE_ADDITIONAL_DELAY_SHIFTED", stallElasticities, inv);
+        csv.AppendLine($"Reactive 1v1 Held-Out R-Squared,{reactiveHealthMarginRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Proactive Held-Out R-Squared,{groundValidationRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Passive Held-Out R-Squared,{stallValidationRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Legacy Combat Damage Held-Out R-Squared,{combatValidationRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Proactive Synthetic Holdout R-Squared,{groundSyntheticHoldoutRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Passive Synthetic Holdout R-Squared,{stallSyntheticHoldoutRSquared.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive 1v1 Health-Margin R-Squared,{reactiveHealthMarginRSquared.ToString("F6", inv)}");
         csv.AppendLine("Objective R2 Scale,Log of positive regression target; -999 means undefined or insufficient independent data; other negative R2 means poor fit");
         csv.AppendLine($"Synthetic Training R-Squared,{elasticities.rSquared.ToString("F6", inv)}");
         csv.AppendLine($"Held-Out Real Roster R-Squared (Anchor Excluded),{validationRSquared.ToString("F6", inv)}");
         csv.AppendLine();
+        csv.AppendLine("=== REACTIVE 1V1 TRIALS (A negative, B positive; timeouts excluded from accuracy) ===");
+        csv.AppendLine("TeamA,TeamB,Repeat,Orientation,PredictedHealthMargin,ActualHealthMargin,AbsolutePredictionError,AccuracyRank,FlaggedForInspection,ValidForAccuracy,Outcome,DurationSeconds,TeamAInitialHP,TeamBInitialHP,TeamARemainingHP,TeamBRemainingHP");
+        foreach (ReactiveTrialResult r in reactiveTrialResults)
+        {
+            csv.AppendLine($"\"{r.teamAName}\",\"{r.teamBName}\",{r.repeat},{r.orientation},{r.predictedHealthMargin.ToString("F6", inv)},{r.actualHealthMargin.ToString("F6", inv)},{r.absolutePredictionError.ToString("F6", inv)},{r.accuracyRank},{r.flaggedForInspection},{r.validForAccuracy},\"{r.outcome}\",{r.durationSeconds.ToString("F3", inv)},{r.teamAInitialHp.ToString("F2", inv)},{r.teamBInitialHp.ToString("F2", inv)},{r.teamARemainingHp.ToString("F2", inv)},{r.teamBRemainingHp.ToString("F2", inv)}");
+        }
+        csv.AppendLine();
         csv.AppendLine("=== UNIT RESULTS ===");
-        csv.AppendLine("Clan,Unit,IsSynthetic,SpawnCost,HP,Attack,CycleSeconds,DPS,StoppingRange,MoveSpeed,KBD,KBDPS,KBH,MaxTargets,MaxTargetsRatio,UtilityPower,AverageTerritoryShiftM,TerminalTerritoryShiftM,AverageCandidateAdvanceM,AverageOpponentAdvanceM,GoalDistanceM,GoalX,TimeTo25Pct,TimeTo50Pct,TimeTo75Pct,TimeToGoal,SurvivalSeconds,OpponentSurvivalSeconds,DamageDealt,DamageReceived,CandidateDeathRate,OpponentDeathRate,CombatEffectiveness,CombatPredicted,GroundEffectiveness,GroundPredicted,StallGoalReached,StallGoalReachRate,StallAttackersEliminated,StallAttackerEliminationRate,StallTimeToGoal,StallTimeEquivalent,StallBaselineTimeEquivalent,StallIncomeGenerated,StallNetValue,StallIncrementalNetValue,StallPredictedIncome,EmpiricalTerritoryPower,FormulaPredictedPower,FormulaError,ValueDiscrepancy,NormalizedTerminalTerritoryScore,FixedHorizonGroundProgressM,StallAdditionalDelaySeconds,StallBreakEvenIncomePerSecond,StallBreakEvenIsUpperBound,StallCensored,StallPredictedAdditionalDelaySeconds,ObjectiveTrainingProfile,ObjectiveHoldoutProfile");
+        csv.AppendLine("Clan,Unit,IsSynthetic,SpawnCost,HP,Attack,CycleSeconds,DPS,StoppingRange,MoveSpeed,KBD,KBDPS,KBH,MaxTargets,MaxTargetsRatio,UtilityPower,AverageTerritoryShiftM,TerminalTerritoryShiftM,AverageCandidateAdvanceM,AverageOpponentAdvanceM,GoalDistanceM,GoalX,TimeTo25Pct,TimeTo50Pct,TimeTo75Pct,TimeToGoal,SurvivalSeconds,OpponentSurvivalSeconds,DamageDealt,DamageReceived,CandidateDeathRate,OpponentDeathRate,LegacyCombatDamage,LegacyCombatPredicted,Proactive,ProactivePredicted,PassiveGoalReached,PassiveGoalReachRate,PassiveAttackersEliminated,PassiveAttackerEliminationRate,PassiveTimeToGoal,PassiveTimeEquivalent,PassiveBaselineTimeEquivalent,PassiveIncomeGenerated,PassiveNetValue,PassiveIncrementalNetValue,PassivePredictedIncome,EmpiricalTerritoryPower,FormulaPredictedPower,FormulaError,ValueDiscrepancy,NormalizedTerminalTerritoryScore,ProactiveFixedHorizonProgressM,PassiveAdditionalDelaySeconds,PassiveBreakEvenIncomePerSecond,PassiveBreakEvenIsUpperBound,PassiveCensored,PassiveResultValid,PassivePredictedAdditionalDelaySeconds,ObjectiveTrainingProfile,ObjectiveHoldoutProfile");
         foreach (TrialResult r in results)
         {
-            csv.AppendLine($"\"{r.clanName}\",\"{r.unitName}\",{r.isSynthetic},{r.spawnCost},{r.rawHP.ToString("F2",inv)},{r.rawAtk.ToString("F2",inv)},{r.rawCycleSec.ToString("F3",inv)},{r.rawDPS.ToString("F2",inv)},{r.rawRange.ToString("F2",inv)},{r.rawMove.ToString("F2",inv)},{r.rawKBD.ToString("F2",inv)},{r.rawKBDPS.ToString("F2",inv)},{r.rawKBH.ToString("F2",inv)},{r.maxTargets},{r.maxTargetsRatio.ToString("F3",inv)},{r.utilityPower.ToString("F2",inv)},{r.averageTerritoryShiftMeters.ToString("F3",inv)},{r.finalTerritoryShiftMeters.ToString("F3",inv)},{r.averageCandidateAdvanceMeters.ToString("F3",inv)},{r.averageOpponentAdvanceMeters.ToString("F3",inv)},{r.goalDistanceMeters.ToString("F3",inv)},{r.goalX.ToString("F3",inv)},{r.timeTo25PercentGoalSeconds.ToString("F3",inv)},{r.timeTo50PercentGoalSeconds.ToString("F3",inv)},{r.timeTo75PercentGoalSeconds.ToString("F3",inv)},{r.timeToGoalSeconds.ToString("F3",inv)},{r.timeSurvived.ToString("F2",inv)},{r.averageOpponentSurvivalSeconds.ToString("F2",inv)},{r.averageDamageDealt.ToString("F2",inv)},{r.averageDamageReceived.ToString("F2",inv)},{r.candidateDeathRate.ToString("F3",inv)},{r.opponentDeathRate.ToString("F3",inv)},{r.combatEffectivenessScore.ToString("F4",inv)},{r.combatPredictedEffectiveness.ToString("F4",inv)},{r.groundEffectivenessScore.ToString("F4",inv)},{r.groundPredictedEffectiveness.ToString("F4",inv)},{r.stallGoalReached},{r.stallGoalReachRate.ToString("F3",inv)},{r.stallAttackersEliminated},{r.stallAttackerEliminationRate.ToString("F3",inv)},{r.stallTimeToGoalSeconds.ToString("F3",inv)},{r.stallTimeEquivalentSeconds.ToString("F3",inv)},{r.stallBaselineTimeEquivalentSeconds.ToString("F3",inv)},{r.stallIncomeGenerated.ToString("F3",inv)},{r.stallNetValue.ToString("F3",inv)},{r.stallIncrementalNetValue.ToString("F3",inv)},{r.stallPredictedIncome.ToString("F3",inv)},{r.scaledCalculatedPower.ToString("F2",inv)},{r.formulaPredictedPower.ToString("F2",inv)},{(r.formulaPredictedPower-r.scaledCalculatedPower).ToString("F2",inv)},{(r.scaledCalculatedPower-r.spawnCost).ToString("F2",inv)},{r.compositePowerScore.ToString("F3",inv)},{r.fixedHorizonGroundProgressMeters.ToString("F3",inv)},{r.stallAdditionalDelaySeconds.ToString("F3",inv)},{r.stallBreakEvenIncomePerSecond.ToString("F3",inv)},{r.stallBreakEvenIsUpperBound},{r.stallResultCensored},{r.stallPredictedAdditionalDelaySeconds.ToString("F3",inv)},{r.objectiveTrainingProfile},{r.objectiveHoldoutProfile}");
+            csv.AppendLine($"\"{r.clanName}\",\"{r.unitName}\",{r.isSynthetic},{r.spawnCost},{r.rawHP.ToString("F2",inv)},{r.rawAtk.ToString("F2",inv)},{r.rawCycleSec.ToString("F3",inv)},{r.rawDPS.ToString("F2",inv)},{r.rawRange.ToString("F2",inv)},{r.rawMove.ToString("F2",inv)},{r.rawKBD.ToString("F2",inv)},{r.rawKBDPS.ToString("F2",inv)},{r.rawKBH.ToString("F2",inv)},{r.maxTargets},{r.maxTargetsRatio.ToString("F3",inv)},{r.utilityPower.ToString("F2",inv)},{r.averageTerritoryShiftMeters.ToString("F3",inv)},{r.finalTerritoryShiftMeters.ToString("F3",inv)},{r.averageCandidateAdvanceMeters.ToString("F3",inv)},{r.averageOpponentAdvanceMeters.ToString("F3",inv)},{r.goalDistanceMeters.ToString("F3",inv)},{r.goalX.ToString("F3",inv)},{r.timeTo25PercentGoalSeconds.ToString("F3",inv)},{r.timeTo50PercentGoalSeconds.ToString("F3",inv)},{r.timeTo75PercentGoalSeconds.ToString("F3",inv)},{r.timeToGoalSeconds.ToString("F3",inv)},{r.timeSurvived.ToString("F2",inv)},{r.averageOpponentSurvivalSeconds.ToString("F2",inv)},{r.averageDamageDealt.ToString("F2",inv)},{r.averageDamageReceived.ToString("F2",inv)},{r.candidateDeathRate.ToString("F3",inv)},{r.opponentDeathRate.ToString("F3",inv)},{r.combatEffectivenessScore.ToString("F4",inv)},{r.combatPredictedEffectiveness.ToString("F4",inv)},{r.groundEffectivenessScore.ToString("F4",inv)},{r.groundPredictedEffectiveness.ToString("F4",inv)},{r.stallGoalReached},{r.stallGoalReachRate.ToString("F3",inv)},{r.stallAttackersEliminated},{r.stallAttackerEliminationRate.ToString("F3",inv)},{r.stallTimeToGoalSeconds.ToString("F3",inv)},{r.stallTimeEquivalentSeconds.ToString("F3",inv)},{r.stallBaselineTimeEquivalentSeconds.ToString("F3",inv)},{r.stallIncomeGenerated.ToString("F3",inv)},{r.stallNetValue.ToString("F3",inv)},{r.stallIncrementalNetValue.ToString("F3",inv)},{r.stallPredictedIncome.ToString("F3",inv)},{r.scaledCalculatedPower.ToString("F2",inv)},{r.formulaPredictedPower.ToString("F2",inv)},{(r.formulaPredictedPower-r.scaledCalculatedPower).ToString("F2",inv)},{(r.scaledCalculatedPower-r.spawnCost).ToString("F2",inv)},{r.compositePowerScore.ToString("F3",inv)},{r.fixedHorizonGroundProgressMeters.ToString("F3",inv)},{r.stallAdditionalDelaySeconds.ToString("F3",inv)},{r.stallBreakEvenIncomePerSecond.ToString("F3",inv)},{r.stallBreakEvenIsUpperBound},{r.stallResultCensored},{r.passiveResultValid},{r.stallPredictedAdditionalDelaySeconds.ToString("F3",inv)},{r.objectiveTrainingProfile},{r.objectiveHoldoutProfile}");
         }
 
         string safeFileName = string.IsNullOrWhiteSpace(diagnosticCsvFileName) ? "BalanceSimulationDiagnostics.csv" : diagnosticCsvFileName;
@@ -1134,7 +1406,9 @@ public class BalanceSimulationRunner : MonoBehaviour
             }
             _activeSpawnedObjects.Add(defenderGo);
             defenderGo.transform.position = defenderSpawner.transform.position;
-            FaceToward(defenderGo, -forward);
+            // The defender starts at the goal and must face/move toward the incoming stream.
+            // CPU movement travels opposite transform.right, so this is the forward sign.
+            FaceToward(defenderGo, forward);
         }
 
         int count = Mathf.Max(1, stallIncomingAnchorCount);
@@ -1159,7 +1433,9 @@ public class BalanceSimulationRunner : MonoBehaviour
                 Vector3 pos = attackerSpawner.transform.position;
                 pos.y += (spawned % 2 == 0 ? 1f : -1f) * ((spawned + 1) / 2) * stallIncomingSpacing;
                 attacker.transform.position = pos;
-                FaceToward(attacker, forward);
+                // CPU movement travels opposite transform.right, so orient the spawned
+                // attackers opposite their desired travel direction.
+                FaceToward(attacker, -forward);
                 attackers.Add(attacker);
                 Stats stats = attacker.GetComponent<Stats>();
                 if (stats == null)
@@ -1233,12 +1509,12 @@ public class BalanceSimulationRunner : MonoBehaviour
         return count > 0 ? sum / count : -1f;
     }
 
-    CobbDouglasElasticities FitObjectiveElasticities(System.Func<TrialResult, float> scoreSelector, string label, out float rawMovementCoefficient)
+    CobbDouglasElasticities FitObjectiveElasticities(System.Func<TrialResult, float> scoreSelector, string label, out float rawMovementCoefficient, System.Func<TrialResult, bool> validitySelector = null)
     {
         rawMovementCoefficient = 0f;
         var training = new List<TrialResult>();
         foreach (TrialResult r in results)
-            if (r.objectiveTrainingProfile && scoreSelector(r) > 0.05f) training.Add(r);
+            if (r.objectiveTrainingProfile && (validitySelector == null || validitySelector(r)) && scoreSelector(r) > 0.05f) training.Add(r);
         const int p = 7;
         if (training.Count < p)
         {
@@ -1296,11 +1572,12 @@ public class BalanceSimulationRunner : MonoBehaviour
         return model;
     }
 
-    float CalculateObjectiveValidationRSquared(System.Func<TrialResult, float> selector, CobbDouglasElasticities model, bool syntheticHoldout)
+    float CalculateObjectiveValidationRSquared(System.Func<TrialResult, float> selector, CobbDouglasElasticities model, bool syntheticHoldout, System.Func<TrialResult, bool> validitySelector = null)
     {
         var validation = new List<TrialResult>();
         foreach (TrialResult r in results)
-            if ((syntheticHoldout ? r.objectiveHoldoutProfile : (!r.isSynthetic && r.statsAsset != null && r.statsAsset != anchorUnit))
+            if ((validitySelector == null || validitySelector(r))
+                && (syntheticHoldout ? r.objectiveHoldoutProfile : (!r.isSynthetic && r.statsAsset != null && r.statsAsset != anchorUnit))
                 && selector(r) > 0.05f) validation.Add(r);
         if (validation.Count < 3) return -999f; // Insufficient independent data.
         double mean = 0d;

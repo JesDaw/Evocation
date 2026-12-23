@@ -476,13 +476,24 @@ MonoBehaviour:
   anchorSpawnDelayJitterSeconds: 0.35
   farSpawnTrialChance: 0.25
   farSpawnExtraMeters: 25
-  simulationTimeScale: 1
+  simulationTimeScale: 10
   maxTrialDuration: 60
-  maxAnchorsPerTrial: 3
+  maxAnchorsPerTrial: 20
   spawnDistanceMargin: 1.5
   territoryGroundWeightPer10Meters: 0.35
   testBothOrientations: 0
   runStallTrials: 1
+  runReactiveOutcomeTrials: 1
+  reactiveUseAllPairs: 1
+  reactiveIncludeSyntheticProfiles: 0
+  reactiveSelectedPairs: []
+  reactiveTrialsPerPair: 3
+  reactiveTestBothOrientations: 1
+  reactiveTrialDurationSeconds: 60
+  reactiveStartingSeparation: 16
+  reactiveStartupGraceSeconds: 0.15
+  reactiveHealthMarginRSquared: -999
+  reactiveTrialResults: []
   stallIncomePerSecond: 5
   stallTrialDurationSeconds: 60
   stallIncomingAnchorCount: 8

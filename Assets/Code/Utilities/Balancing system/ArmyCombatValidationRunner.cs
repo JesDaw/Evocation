@@ -37,9 +37,9 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     {
         [Tooltip("Unique label saved in every CSV row. Generated scenarios use stable IDs derived from seed and generation order.")]
         public string scenarioId = "matchup_01";
-        [Tooltip("Team A composition. Normally starts on the allied/left side; reverse orientation swaps its side.")]
+        [Tooltip("Team A composition. Normally starts on the allied/left side; reverse orientation swaps its side. Assign the same single unit to Team A and Team B, then enable reverse orientation, to check mirror ties and physical side bias.")]
         public List<ArmyEntry> teamA = new List<ArmyEntry>();
-        [Tooltip("Team B composition. Normally starts on the enemy/right side; reverse orientation swaps its side.")]
+        [Tooltip("Team B composition. Normally starts on the enemy/right side; reverse orientation swaps its side. Matching Team A creates a mirror-match validation case.")]
         public List<ArmyEntry> teamB = new List<ArmyEntry>();
         [Tooltip("How Team A's units are placed: Grouped = compact cluster; Spread = distribute along Y; Staggered = offset rows.")]
         public Formation formationA = Formation.Grouped;
@@ -164,6 +164,12 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         public float predictedOutcome;
         public string predictedSide;
         public string actualSide;
+        [Tooltip("Actual signed remaining-health margin: Team B health fraction minus Team A health fraction. Timeouts and invalid trials are excluded.")]
+        public float actualRemainingHealthMargin;
+        public float absolutePredictionError;
+        public int accuracyRank;
+        public bool flaggedForInspection;
+        public bool validForAccuracy;
         public float duration;
         public int aInitial, bInitial, aSurvivors, bSurvivors;
         public float aInitialHp, bInitialHp, aRemainingHp, bRemainingHp;
@@ -228,6 +234,10 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         public int scenarioIndex, completed, invalid, aWins, bWins, draws, timeouts;
         public float prediction, averageDuration, averageAHealthFraction, averageBHealthFraction;
         public int predictedSideCorrect, decisiveTrials;
+        public int validAccuracyTrials;
+        public float averageActualHealthMargin;
+        public float healthMarginMeanAbsoluteError;
+        public float healthMarginRSquared;
         public float averageStallNetValue;
         public float averageStallIncrementalNetValue;
         public float averageStallTimeEquivalentSeconds;
@@ -545,6 +555,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             }
             summaries.Add(Summarize(s, si));
         }
+        RankAccuracyTrials();
         FinishSuite("Finished " + completedTrials + "/" + totalTrials + " trials", exportWhenFinished);
     }
 
@@ -595,10 +606,10 @@ public class ArmyCombatValidationRunner : MonoBehaviour
 
     static float Predict(Scenario s)
     {
-        // Production calculator API: AI/Enemy profiles FIRST, Player/Allies profiles SECOND.
-        // Team A always represents Player/Allies for the signed prediction, even on orientation swap.
-        List<ExpectedOutcomeCalculator.CombatProfile> ai = Profiles(s.teamB);
-        List<ExpectedOutcomeCalculator.CombatProfile> player = Profiles(s.teamA);
+        // Team A is the negative side; Team B is the positive side. The production API
+        // returns Player/Allies health minus AI/Enemy health, so pass A as AI and B as Player.
+        List<ExpectedOutcomeCalculator.CombatProfile> ai = Profiles(s.teamA);
+        List<ExpectedOutcomeCalculator.CombatProfile> player = Profiles(s.teamB);
         return ExpectedOutcomeCalculator.EvaluateProfiles(ai, player);
     }
 
@@ -631,7 +642,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             teamADefinition = Definition(s.teamA), teamBDefinition = Definition(s.teamB),
             formationA = s.formationA.ToString(), formationB = s.formationB.ToString(),
             separation = s.separation, spacing = s.unitSpacing, durationLimit = s.durationSeconds,
-            predictedOutcome = predicted, predictedSide = predicted > 0.0001f ? "TeamA" : predicted < -0.0001f ? "TeamB" : "Draw",
+            predictedOutcome = predicted, predictedSide = predicted > 0.0001f ? "TeamB" : predicted < -0.0001f ? "TeamA" : "Draw",
             actualSide = "Invalid", firstHitSeconds = -1f,
             simulationTimeScale = Time.timeScale, fixedDeltaTime = Time.fixedDeltaTime,
             teamACost = ArmyCost(s.teamA), teamBCost = ArmyCost(s.teamB),
@@ -690,6 +701,13 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         r.aRemainingHp = RemainingHp(true); r.bRemainingHp = RemainingHp(false);
         r.aAdvanceMeters = AverageAdvance(true); r.bAdvanceMeters = AverageAdvance(false);
         r.aDamageReceived = TotalDamageReceived(true); r.bDamageReceived = TotalDamageReceived(false);
+        r.validForAccuracy = ended;
+        if (r.validForAccuracy)
+        {
+            r.actualRemainingHealthMargin = ExpectedOutcomeCalculator.CalculateSignedRemainingHealthMargin(
+                r.aInitialHp, r.bInitialHp, r.aRemainingHp, r.bRemainingHp);
+            r.absolutePredictionError = Mathf.Abs(r.predictedOutcome - r.actualRemainingHealthMargin);
+        }
         if (!ended) r.note = "Unresolved at duration limit; not scored as win or draw.";
         CleanupSpawned();
         completed(r);
@@ -1048,6 +1066,12 @@ public class ArmyCombatValidationRunner : MonoBehaviour
                 summary.decisiveTrials++;
                 if (r.actualSide == r.predictedSide) summary.predictedSideCorrect++;
             }
+            if (r.validForAccuracy)
+            {
+                summary.validAccuracyTrials++;
+                summary.averageActualHealthMargin += r.actualRemainingHealthMargin;
+                summary.healthMarginMeanAbsoluteError += r.absolutePredictionError;
+            }
         }
         if (summary.completed > 0)
         {
@@ -1058,7 +1082,51 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             summary.averageStallIncrementalNetValue /= summary.completed;
             summary.averageStallTimeEquivalentSeconds /= summary.completed;
         }
+        if (summary.validAccuracyTrials > 0)
+        {
+            summary.averageActualHealthMargin /= summary.validAccuracyTrials;
+            summary.healthMarginMeanAbsoluteError /= summary.validAccuracyTrials;
+            double ssTotal = 0d;
+            double ssResidual = 0d;
+            foreach (TrialResult r in trialResults)
+            {
+                if (r.scenarioIndex != index || !r.validForAccuracy) continue;
+                double deviation = r.actualRemainingHealthMargin - summary.averageActualHealthMargin;
+                double error = r.actualRemainingHealthMargin - r.predictedOutcome;
+                ssTotal += deviation * deviation;
+                ssResidual += error * error;
+            }
+            summary.healthMarginRSquared = ssTotal > 1e-8d
+                ? (float)(1d - ssResidual / ssTotal)
+                : (summary.healthMarginMeanAbsoluteError <= 0.0001f ? 1f : 0f);
+        }
         return summary;
+    }
+
+    void RankAccuracyTrials()
+    {
+        var ranked = new List<TrialResult>();
+        foreach (TrialResult result in trialResults)
+        {
+            result.accuracyRank = 0;
+            result.flaggedForInspection = false;
+            if (result.validForAccuracy) ranked.Add(result);
+        }
+        ranked.Sort((a, b) =>
+        {
+            int byError = b.absolutePredictionError.CompareTo(a.absolutePredictionError);
+            if (byError != 0) return byError;
+            int byScenario = a.scenarioIndex.CompareTo(b.scenarioIndex);
+            if (byScenario != 0) return byScenario;
+            int byRepeat = a.repeat.CompareTo(b.repeat);
+            return byRepeat != 0 ? byRepeat : a.orientation.CompareTo(b.orientation);
+        });
+        int flaggedCount = ranked.Count == 0 ? 0 : Mathf.CeilToInt(ranked.Count * 0.10f);
+        for (int i = 0; i < ranked.Count; i++)
+        {
+            ranked[i].accuracyRank = i + 1;
+            ranked[i].flaggedForInspection = i < flaggedCount;
+        }
     }
 
     static string F(float value) { return value.ToString("R", CultureInfo.InvariantCulture); }
@@ -1086,12 +1154,13 @@ public class ArmyCombatValidationRunner : MonoBehaviour
                     .Append(',').Append(_activeMode).Append(',').Append(Csv(s.generatedCategory)).Append(',').Append(_activeSeed)
                     .Append(',').Append(ArmyCost(s.teamA)).Append(',').Append(ArmyCost(s.teamB)).AppendLine();
             }
-            var trialsCsv = new StringBuilder("suite_id,experiment_objective,simulation_time_scale,fixed_delta_time,scenario_index,scenario_id,repeat,orientation,team_a,team_b,formation_a,formation_b,separation,spacing,duration_limit,predicted_unweighted_outcome,predicted_side,actual_side,duration,a_initial,b_initial,a_survivors,b_survivors,a_initial_hp,b_initial_hp,a_remaining_hp,b_remaining_hp,a_damage_received,b_damage_received,a_mean_advance,b_mean_advance,first_hit_seconds,goal_distance,a_goal_x,b_goal_x,a_max_frontline,b_max_frontline,a_avg_living_advance,b_avg_living_advance,a_frontline_integral,b_frontline_integral,a_time_25,a_time_50,a_time_75,a_time_goal,stall_goal_reached,stall_baseline_goal_reached,stall_attackers_eliminated,stall_time_to_goal,stall_time_equivalent,stall_baseline_time_equivalent,stall_income_generated,stall_defender_cost,stall_net_value,stall_incremental_net_value,stall_outcome,note,category\n");
+            var trialsCsv = new StringBuilder("suite_id,experiment_objective,simulation_time_scale,fixed_delta_time,scenario_index,scenario_id,repeat,orientation,team_a,team_b,formation_a,formation_b,separation,spacing,duration_limit,predicted_health_margin,predicted_side,actual_side,valid_for_accuracy,actual_health_margin,absolute_prediction_error,accuracy_rank,flagged_for_inspection,duration,a_initial,b_initial,a_survivors,b_survivors,a_initial_hp,b_initial_hp,a_remaining_hp,b_remaining_hp,a_damage_received,b_damage_received,a_mean_advance,b_mean_advance,first_hit_seconds,goal_distance,a_goal_x,b_goal_x,a_max_frontline,b_max_frontline,a_avg_living_advance,b_avg_living_advance,a_frontline_integral,b_frontline_integral,a_time_25,a_time_50,a_time_75,a_time_goal,stall_goal_reached,stall_baseline_goal_reached,stall_attackers_eliminated,stall_time_to_goal,stall_time_equivalent,stall_baseline_time_equivalent,stall_income_generated,stall_defender_cost,stall_net_value,stall_incremental_net_value,stall_outcome,note,category\n");
             foreach (TrialResult r in trialResults)
                 trialsCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(F(r.simulationTimeScale)).Append(',').Append(F(r.fixedDeltaTime)).Append(',').Append(r.scenarioIndex).Append(',').Append(Csv(r.scenarioId)).Append(',').Append(r.repeat).Append(',').Append(r.orientation).Append(',')
                     .Append(Csv(r.teamADefinition)).Append(',').Append(Csv(r.teamBDefinition)).Append(',').Append(r.formationA).Append(',').Append(r.formationB).Append(',')
                     .Append(F(r.separation)).Append(',').Append(F(r.spacing)).Append(',').Append(F(r.durationLimit)).Append(',').Append(F(r.predictedOutcome)).Append(',')
-                    .Append(r.predictedSide).Append(',').Append(r.actualSide).Append(',').Append(F(r.duration)).Append(',')
+                    .Append(r.predictedSide).Append(',').Append(r.actualSide).Append(',').Append(r.validForAccuracy).Append(',').Append(F(r.actualRemainingHealthMargin)).Append(',')
+                    .Append(F(r.absolutePredictionError)).Append(',').Append(r.accuracyRank).Append(',').Append(r.flaggedForInspection).Append(',').Append(F(r.duration)).Append(',')
                     .Append(r.aInitial).Append(',').Append(r.bInitial).Append(',').Append(r.aSurvivors).Append(',').Append(r.bSurvivors).Append(',')
                     .Append(F(r.aInitialHp)).Append(',').Append(F(r.bInitialHp)).Append(',').Append(F(r.aRemainingHp)).Append(',').Append(F(r.bRemainingHp)).Append(',')
                     .Append(F(r.aDamageReceived)).Append(',').Append(F(r.bDamageReceived)).Append(',').Append(F(r.aAdvanceMeters)).Append(',').Append(F(r.bAdvanceMeters)).Append(',')
@@ -1103,13 +1172,14 @@ public class ArmyCombatValidationRunner : MonoBehaviour
                     .Append(F(r.stallTimeToGoalSeconds)).Append(',').Append(F(r.stallTimeEquivalentSeconds)).Append(',').Append(F(r.stallBaselineTimeEquivalentSeconds)).Append(',')
                     .Append(F(r.stallIncomeGenerated)).Append(',').Append(F(r.stallDefenderCost)).Append(',').Append(F(r.stallNetValue)).Append(',').Append(F(r.stallIncrementalNetValue)).Append(',')
                     .Append(Csv(r.stallOutcome)).Append(',').Append(Csv(r.note)).Append(',').Append(Csv(r.category)).AppendLine();
-            var summaryCsv = new StringBuilder("suite_id,experiment_objective,scenario_index,scenario_id,predicted_unweighted_outcome,completed,invalid,a_wins,b_wins,draws,timeouts,decisive_trials,predicted_correct,accuracy_decisive,average_duration,average_a_hp_fraction,average_b_hp_fraction,average_stall_net_value,average_stall_incremental_net_value,average_stall_time_equivalent,stall_goal_reached_count,stall_attackers_eliminated_count,category\n");
+            var summaryCsv = new StringBuilder("suite_id,experiment_objective,scenario_index,scenario_id,predicted_health_margin,completed,invalid,a_wins,b_wins,draws,timeouts,decisive_trials,predicted_correct,accuracy_decisive,valid_accuracy_trials,average_actual_health_margin,health_margin_mae,health_margin_r_squared,average_duration,average_a_hp_fraction,average_b_hp_fraction,average_stall_net_value,average_stall_incremental_net_value,average_stall_time_equivalent,stall_goal_reached_count,stall_attackers_eliminated_count,category\n");
             foreach (ScenarioSummary s in summaries)
                 summaryCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(s.scenarioIndex).Append(',').Append(Csv(s.scenarioId)).Append(',')
                     .Append(F(s.prediction)).Append(',').Append(s.completed).Append(',').Append(s.invalid).Append(',')
                     .Append(s.aWins).Append(',').Append(s.bWins).Append(',').Append(s.draws).Append(',').Append(s.timeouts).Append(',')
                     .Append(s.decisiveTrials).Append(',').Append(s.predictedSideCorrect).Append(',')
                     .Append(s.decisiveTrials > 0 ? F((float)s.predictedSideCorrect / s.decisiveTrials) : "").Append(',')
+                    .Append(s.validAccuracyTrials).Append(',').Append(F(s.averageActualHealthMargin)).Append(',').Append(F(s.healthMarginMeanAbsoluteError)).Append(',').Append(F(s.healthMarginRSquared)).Append(',')
                     .Append(F(s.averageDuration)).Append(',').Append(F(s.averageAHealthFraction)).Append(',').Append(F(s.averageBHealthFraction)).Append(',')
                     .Append(F(s.averageStallNetValue)).Append(',').Append(F(s.averageStallIncrementalNetValue)).Append(',').Append(F(s.averageStallTimeEquivalentSeconds)).Append(',')
                     .Append(s.stallGoalReachedCount).Append(',').Append(s.stallAttackersEliminatedCount).Append(',').Append(Csv(s.category)).AppendLine();
