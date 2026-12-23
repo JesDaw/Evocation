@@ -2,14 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Estimates battle outcomes using a Lanchester + Range + Utility combat-strength model.
+/// Estimates battle outcomes as a signed remaining-health margin.
 /// Positive outcomes favor Player/Allies; negative outcomes favor AI/Enemy.
 /// </summary>
 public static class ExpectedOutcomeCalculator
 {
     const float MaxOpeningLeadSeconds = 3f;
     const float MinimumClosingSpeed = 0.25f;
-    const float MinimumFightDuration = 1f;
     const float MinimumDps = 0.01f;
 
     public struct CombatProfile
@@ -125,9 +124,8 @@ public static class ExpectedOutcomeCalculator
 
     /// <summary>
     /// Pure-math entry point for matchup tests.
-    /// Sign convention: Positive = Player favored, Negative = AI favored.
-    /// Uses log-ratio scaling so adding a positive-strength AI unit is guaranteed to move
-    /// the score strictly in the AI's favor (never suffers from the old unit-count multiplier inversion).
+    /// Returns the predicted signed difference in remaining team health fractions:
+    /// Player fraction minus AI fraction, bounded to [-1, 1].
     /// </summary>
     public static float EvaluateProfiles(
         List<CombatProfile> aiTeam,
@@ -142,27 +140,71 @@ public static class ExpectedOutcomeCalculator
         if (aiHp <= 0f && playerHp <= 0f)
             return 0f;
 
-        float aiStrength = CalculateArmyStrength(aiTeam, playerTeam);
-        float playerStrength = CalculateArmyStrength(playerTeam, aiTeam);
-
         if (aiHp <= 0f)
-            return Mathf.Max(1f, playerTeam.Count);
+            return 1f;
 
         if (playerHp <= 0f)
-            return -Mathf.Max(1f, aiTeam.Count);
+            return -1f;
 
-        if (aiStrength <= 0f && playerStrength <= 0f)
+        float aiDps = CalculateEffectiveDps(aiTeam, playerTeam.Count);
+        float playerDps = CalculateEffectiveDps(playerTeam, aiTeam.Count);
+        if (aiDps <= 0f && playerDps <= 0f)
             return 0f;
 
-        // Smooth, strictly monotonic combat advantage score:
-        // Positive when playerStrength > aiStrength, Negative when aiStrength > playerStrength.
-        // Adding any AI unit increases aiStrength (and decreases player per-unit focus),
-        // which strictly decreases the returned value (more favorable for AI).
-        float baselineFloor = 1f;
-        float logRatio = Mathf.Log((playerStrength + baselineFloor) / (aiStrength + baselineFloor));
-        float scaleFactor = Mathf.Sqrt(aiTeam.Count + playerTeam.Count);
+        float initialAiHp = aiHp;
+        float initialPlayerHp = playerHp;
 
-        return logRatio * scaleFactor;
+        // Model a range advantage as damage dealt before both sides can attack.
+        // This keeps the output in the same health-fraction units as battle results.
+        float aiOpeningLead = CalculateTeamOpeningLead(aiTeam, playerTeam);
+        float playerOpeningLead = CalculateTeamOpeningLead(playerTeam, aiTeam);
+        if (aiOpeningLead > playerOpeningLead)
+            playerHp = Mathf.Max(0f, playerHp - aiDps * (aiOpeningLead - playerOpeningLead));
+        else if (playerOpeningLead > aiOpeningLead)
+            aiHp = Mathf.Max(0f, aiHp - playerDps * (playerOpeningLead - aiOpeningLead));
+
+        float remainingAiFraction;
+        float remainingPlayerFraction;
+        if (aiHp <= 0f)
+        {
+            remainingAiFraction = 0f;
+            remainingPlayerFraction = playerHp / initialPlayerHp;
+        }
+        else if (playerHp <= 0f)
+        {
+            remainingAiFraction = aiHp / initialAiHp;
+            remainingPlayerFraction = 0f;
+        }
+        else
+        {
+            // Constant DPS is exact for one attacker against one target. For larger groups,
+            // team DPS and health pools provide a simple, bounded first-order estimate.
+            float aiKillTime = playerDps > MinimumDps ? aiHp / playerDps : float.PositiveInfinity;
+            float playerKillTime = aiDps > MinimumDps ? playerHp / aiDps : float.PositiveInfinity;
+            float fightEndTime = Mathf.Min(aiKillTime, playerKillTime);
+            if (float.IsInfinity(fightEndTime))
+                return 0f;
+
+            remainingAiFraction = Mathf.Clamp01((aiHp - playerDps * fightEndTime) / initialAiHp);
+            remainingPlayerFraction = Mathf.Clamp01((playerHp - aiDps * fightEndTime) / initialPlayerHp);
+        }
+
+        return Mathf.Clamp(remainingPlayerFraction - remainingAiFraction, -1f, 1f);
+    }
+
+    /// <summary>
+    /// Scores an observed battle with Team A negative and Team B positive, using
+    /// the difference in their remaining health fractions. A tie is zero.
+    /// </summary>
+    public static float CalculateSignedRemainingHealthMargin(
+        float teamAInitialHp,
+        float teamBInitialHp,
+        float teamARemainingHp,
+        float teamBRemainingHp)
+    {
+        float teamAFraction = Mathf.Clamp01(Mathf.Max(0f, teamARemainingHp) / Mathf.Max(1f, teamAInitialHp));
+        float teamBFraction = Mathf.Clamp01(Mathf.Max(0f, teamBRemainingHp) / Mathf.Max(1f, teamBInitialHp));
+        return teamBFraction - teamAFraction;
     }
 
     public static CombatProfile BuildCandidateProfile(
@@ -221,75 +263,37 @@ public static class ExpectedOutcomeCalculator
         return profiles;
     }
 
-    static float CalculateArmyStrength(
-        List<CombatProfile> attackers,
-        List<CombatProfile> defenders)
+    static float CalculateEffectiveDps(List<CombatProfile> team, int opposingUnitCount)
     {
-        if (attackers.Count == 0)
-            return 0f;
-
-        float totalAttackerHp = TotalHp(attackers);
-        if (totalAttackerHp <= 0f)
-            return 0f;
-
-        int defenderCount = Mathf.Max(1, defenders.Count);
-        float defenderHp = Mathf.Max(1f, TotalHp(defenders));
-        float defenderDps = CalculateBaseDps(defenders, attackers.Count);
-
-        float expectedFightDuration = Mathf.Clamp(
-            defenderHp / Mathf.Max(defenderDps, MinimumDps),
-            MinimumFightDuration,
-            30f);
-
-        float effectiveAttackerDps = 0f;
-        int allyCountForSupport = Mathf.Max(0, attackers.Count - 1);
-
-        foreach (CombatProfile attacker in attackers)
+        float total = 0f;
+        int safeOpposingCount = Mathf.Max(0, opposingUnitCount);
+        int allyCountForSupport = Mathf.Max(0, team.Count - 1);
+        foreach (CombatProfile attacker in team)
         {
-            float targetCount = EffectiveTargetCount(attacker, defenderCount);
-
-            float totalOpeningLead = 0f;
-            if (defenders.Count > 0)
-            {
-                foreach (CombatProfile defender in defenders)
-                {
-                    totalOpeningLead += CalculateOpeningLead(
-                        attacker,
-                        defender.range,
-                        defender.moveSpeed);
-                }
-                totalOpeningLead /= defenders.Count;
-            }
-
-            float rangeMultiplier = 1f + (totalOpeningLead / expectedFightDuration);
-            float offensiveContribution = attacker.dps * targetCount * rangeMultiplier;
-
-            // Friendly utility/buffs scale with how many teammates exist to receive the buff/heal.
             float supportMultiplier = allyCountForSupport > 0
                 ? Mathf.Min(allyCountForSupport, 4) * 0.5f
                 : 0.1f;
             float supportContribution = attacker.utilityDps * supportMultiplier;
-
-            effectiveAttackerDps += (offensiveContribution + supportContribution) * attacker.threatWeight;
+            float offensiveContribution = attacker.dps * EffectiveTargetCount(attacker, safeOpposingCount);
+            total += (offensiveContribution + supportContribution) * attacker.threatWeight;
         }
-
-        // Lanchester-style combat power with a small defensive durability baseline so 0-DPS walls still contribute EHP.
-        return (effectiveAttackerDps * totalAttackerHp) + (totalAttackerHp * 0.1f);
+        return total;
     }
 
-    static float CalculateBaseDps(
-        List<CombatProfile> team,
-        int opposingUnitCount)
+    static float CalculateTeamOpeningLead(List<CombatProfile> attackers, List<CombatProfile> defenders)
     {
+        if (attackers == null || defenders == null || attackers.Count == 0 || defenders.Count == 0)
+            return 0f;
+
         float total = 0f;
-        int safeOpposing = Mathf.Max(1, opposingUnitCount);
-
-        foreach (CombatProfile unit in team)
+        foreach (CombatProfile attacker in attackers)
         {
-            total += unit.dps * EffectiveTargetCount(unit, safeOpposing) * unit.threatWeight;
+            float lead = 0f;
+            foreach (CombatProfile defender in defenders)
+                lead += CalculateOpeningLead(attacker, defender.range, defender.moveSpeed);
+            total += lead / defenders.Count;
         }
-
-        return total;
+        return total / attackers.Count;
     }
 
     static float EffectiveTargetCount(

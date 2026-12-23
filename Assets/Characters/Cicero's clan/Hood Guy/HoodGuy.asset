@@ -16,7 +16,16 @@ MonoBehaviour:
     characterName: Hooded Guy
     RelationshipClanID: 0
     RelationshipLevelRequironment: 0
-    description: "Shoots long-range projectiles\nMove Speed: Medium\nAttack Speed: Medium\nAttack Power: Medium\nDefense: Low"
+    description: 'Shoots long-range projectiles
+
+      Move Speed: Medium
+
+      Attack
+      Speed: Medium
+
+      Attack Power: Medium
+
+      Defense: Low'
     portrait: {fileID: -4132087092514479016, guid: 266fcdf9b3ac145849169bdd0cad53ed, type: 3}
     headshot: {fileID: -5708720031820554615, guid: 65ad0d0223c4d473fa730df28ad3e0bb, type: 3}
     soundEffect:
@@ -27,17 +36,47 @@ MonoBehaviour:
           Data3: 44936350
           Data4: -1112304899
         Path: event:/SFX/MenuesAndUI/CharacterSelect/UIHoodedGuySelect
-    spawnSound: null
+      minDistance: 1
+      maxDistance: 15
+      setParameter: 0
+      parameterName: Volume
+      parameterValue: 1
+    spawnSound:
+      sound:
+        Guid:
+          Data1: 0
+          Data2: 0
+          Data3: 0
+          Data4: 0
+        Path: 
+      minDistance: 1
+      maxDistance: 15
+      setParameter: 0
+      parameterName: Volume
+      parameterValue: 1
   valueAndLevelBreakdown:
+    _spawnCost: 0
     _spawnCooldown: 1
-    Level_Total: 76.54219
-    Level_Discrepancy: 56.54219
-    _CalculatedPower: 76.54219
-    _ValueDiscrepancy: 56.54219
+    Level_Total: 127.57032
+    Level_Discrepancy: 127.57032
+    _CalculatedPower: 127.57032
+    _ValueDiscrepancy: 127.57032
     Attack: 30.455359
     Defense: 5.6156144
     SpaceControl: 1.6505798
     AttackFrequency: 0.0073946267
+  visualsAndAnimation:
+    _animator: {fileID: 0}
+    _Sprites: []
+    _AnimationMoveSpeed: 1
+    vfx: []
+    vfxOffsets: []
+    _AnimationStartupTime: 27
+    _AnimationRecoveryTime: 30
+  levelProgression:
+    level: 1
+    xp_to_next_lvl: 100
+    ExpCostMultiplier: 0.5
   _AttackDamage: 15
   _KnockBackDamage: 5
   _MoveSpeed: 4
@@ -45,11 +84,12 @@ MonoBehaviour:
   _KnockBackMaxHealth: 20
   _HorizontalRange: 7
   _VerticalRange: 5
+  _EngagementDetectionRange: 0
   _ExtraEndlag: 0
   _ActionCooldown: 3
   _KnockBackVelocity: 7
   _KnockBackAngle: 45
-  combatActions:
+  legacyCombatActions:
   - actionName: Fireball
     priority: 0
     definesStoppingRange: 0
@@ -65,8 +105,8 @@ MonoBehaviour:
     knockbackPercent: 1
     zoneSpawnPosition: 2
     ZoneTargetsEnemies: 0
-    UseProjectile: 1
-    projectileSettings:
+    legacyUseProjectile: 1
+    legacyProjectileSettings:
       prefab: {fileID: 603826966979394658, guid: f7b010f898d3193499b2c1ad0f0882cd, type: 3}
       speed: 10
       maxTravelTime: 5
@@ -157,15 +197,7 @@ MonoBehaviour:
     zoneSticky: 0
     excludeCasterFromZone: 0
     applicationMode: 0
-  visualsAndAnimation:
-    _animator: {fileID: 0}
-    _Sprites: []
-    _AnimationMoveSpeed: 1
-    vfx: []
-    vfxOffsets: []
-    _AnimationStartupTime: 27
-    _AnimationRecoveryTime: 30
-  levelProgression:
-    level: 1
-    xp_to_next_lvl: 100
-    ExpCostMultiplier: 0.5
+  selectableCombatActions: []
+  references:
+    version: 2
+    RefIds: []

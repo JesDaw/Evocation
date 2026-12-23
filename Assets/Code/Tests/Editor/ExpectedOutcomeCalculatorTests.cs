@@ -16,6 +16,50 @@ public class ExpectedOutcomeCalculatorTests
     }
 
     [Test]
+    public void OneVsOne_PredictsSignedRemainingHealthDifference()
+    {
+        var strongerAi = new ExpectedOutcomeCalculator.CombatProfile(10f, 100f, 3f, 2f, 1);
+        var weakerPlayer = new ExpectedOutcomeCalculator.CombatProfile(5f, 100f, 3f, 2f, 1);
+
+        float outcome = ExpectedOutcomeCalculator.EvaluateProfiles(
+            new List<ExpectedOutcomeCalculator.CombatProfile> { strongerAi },
+            new List<ExpectedOutcomeCalculator.CombatProfile> { weakerPlayer });
+
+        // Team one (AI/negative) survives at half health; team two (Player/positive) dies.
+        Assert.That(outcome, Is.EqualTo(-0.5f).Within(0.0001f));
+        Assert.That(outcome, Is.EqualTo(ExpectedOutcomeCalculator.CalculateSignedRemainingHealthMargin(
+            100f, 100f, 50f, 0f)).Within(0.0001f));
+    }
+
+    [Test]
+    public void SwappingSides_NegatesTheSameHealthMargin()
+    {
+        var stronger = new ExpectedOutcomeCalculator.CombatProfile(10f, 100f, 3f, 2f, 1);
+        var weaker = new ExpectedOutcomeCalculator.CombatProfile(5f, 100f, 3f, 2f, 1);
+
+        float first = ExpectedOutcomeCalculator.EvaluateProfiles(
+            new List<ExpectedOutcomeCalculator.CombatProfile> { stronger },
+            new List<ExpectedOutcomeCalculator.CombatProfile> { weaker });
+        float swapped = ExpectedOutcomeCalculator.EvaluateProfiles(
+            new List<ExpectedOutcomeCalculator.CombatProfile> { weaker },
+            new List<ExpectedOutcomeCalculator.CombatProfile> { stronger });
+
+        Assert.That(swapped, Is.EqualTo(-first).Within(0.0001f));
+    }
+
+    [Test]
+    public void ObservedHealthMargin_UsesTeamBPositiveAndTieZero()
+    {
+        float teamAWins = ExpectedOutcomeCalculator.CalculateSignedRemainingHealthMargin(100f, 100f, 50f, 0f);
+        float teamBWins = ExpectedOutcomeCalculator.CalculateSignedRemainingHealthMargin(100f, 100f, 0f, 25f);
+        float tie = ExpectedOutcomeCalculator.CalculateSignedRemainingHealthMargin(100f, 100f, 0f, 0f);
+
+        Assert.That(teamAWins, Is.EqualTo(-0.5f).Within(0.0001f));
+        Assert.That(teamBWins, Is.EqualTo(0.25f).Within(0.0001f));
+        Assert.That(tie, Is.EqualTo(0f).Within(0.0001f));
+    }
+
+    [Test]
     public void MoreUnits_GainNonlinearCombinedStrength()
     {
         var unit = new ExpectedOutcomeCalculator.CombatProfile(10f, 100f, 3f, 2f, 1);

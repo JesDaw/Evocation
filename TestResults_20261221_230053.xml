@@ -1,0 +1,780 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="60" result="Failed(Child)" total="60" passed="29" failed="31" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.2314622">
+  <test-suite type="TestSuite" id="1083" name="Evocation" fullname="Evocation" runstate="Runnable" testcasecount="60" result="Failed" site="Child" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.231462" total="60" passed="29" failed="31" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1070" name="Tests.dll" fullname="/Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Library/ScriptAssemblies/Tests.dll" runstate="Runnable" testcasecount="60" result="Failed" site="Child" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.230338" total="60" passed="29" failed="31" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="34829" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestFixture" id="1001" name="CharacterCommanderTest" fullname="CharacterCommanderTest" classname="CharacterCommanderTest" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.037942" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1005" name="DualContinousCommandsAreActive" fullname="CharacterCommanderTest.DualContinousCommandsAreActive" methodname="DualContinousCommandsAreActive" classname="CharacterCommanderTest" runstate="Runnable" seed="2018153699" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.021903" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1006" name="DualContinousCommandsWithSingleToggle" fullname="CharacterCommanderTest.DualContinousCommandsWithSingleToggle" methodname="DualContinousCommandsWithSingleToggle" classname="CharacterCommanderTest" runstate="Runnable" seed="298509345" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000447" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1002" name="InitialStateIsIdle" fullname="CharacterCommanderTest.InitialStateIsIdle" methodname="InitialStateIsIdle" classname="CharacterCommanderTest" runstate="Runnable" seed="318793330" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000563" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1015" name="NoPendingCmdsWhenNextIsTaken" fullname="CharacterCommanderTest.NoPendingCmdsWhenNextIsTaken" methodname="NoPendingCmdsWhenNextIsTaken" classname="CharacterCommanderTest" runstate="Runnable" seed="1979181663" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.002391" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1014" name="NoPendingCmdsWhenOneIsTaken" fullname="CharacterCommanderTest.NoPendingCmdsWhenOneIsTaken" methodname="NoPendingCmdsWhenOneIsTaken" classname="CharacterCommanderTest" runstate="Runnable" seed="2109988512" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000619" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1016" name="NoPendingCmdsWhenPeekIsPerformed" fullname="CharacterCommanderTest.NoPendingCmdsWhenPeekIsPerformed" methodname="NoPendingCmdsWhenPeekIsPerformed" classname="CharacterCommanderTest" runstate="Runnable" seed="1480869405" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000174" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1017" name="OnePendingCmdWhenPeekIsPerformed" fullname="CharacterCommanderTest.OnePendingCmdWhenPeekIsPerformed" methodname="OnePendingCmdWhenPeekIsPerformed" classname="CharacterCommanderTest" runstate="Runnable" seed="1403995002" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.001031" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1004" name="SingleContinousCommandWithDataIsActive" fullname="CharacterCommanderTest.SingleContinousCommandWithDataIsActive" methodname="SingleContinousCommandWithDataIsActive" classname="CharacterCommanderTest" runstate="Runnable" seed="1305937016" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000117" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1003" name="SingleContinousCommandWithoutDataIsActive" fullname="CharacterCommanderTest.SingleContinousCommandWithoutDataIsActive" methodname="SingleContinousCommandWithoutDataIsActive" classname="CharacterCommanderTest" runstate="Runnable" seed="1869567475" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000204" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1007" name="SingleDiscreteCommandIsPending" fullname="CharacterCommanderTest.SingleDiscreteCommandIsPending" methodname="SingleDiscreteCommandIsPending" classname="CharacterCommanderTest" runstate="Runnable" seed="1578755555" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.001728" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1008" name="SingleDiscreteCommandIsTaken" fullname="CharacterCommanderTest.SingleDiscreteCommandIsTaken" methodname="SingleDiscreteCommandIsTaken" classname="CharacterCommanderTest" runstate="Runnable" seed="872943852" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000218" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1009" name="SinglePendingCmdWhenNextCommandIsTaken" fullname="CharacterCommanderTest.SinglePendingCmdWhenNextCommandIsTaken" methodname="SinglePendingCmdWhenNextCommandIsTaken" classname="CharacterCommanderTest" runstate="Runnable" seed="1283769002" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000138" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1013" name="TwoPendingCmdsWhenAllAreCleared" fullname="CharacterCommanderTest.TwoPendingCmdsWhenAllAreCleared" methodname="TwoPendingCmdsWhenAllAreCleared" classname="CharacterCommanderTest" runstate="Runnable" seed="1105777545" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000200" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1010" name="TwoPendingCmdsWhenLaterCommandIsTaken" fullname="CharacterCommanderTest.TwoPendingCmdsWhenLaterCommandIsTaken" methodname="TwoPendingCmdsWhenLaterCommandIsTaken" classname="CharacterCommanderTest" runstate="Runnable" seed="2028511938" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000137" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1012" name="TwoPendingCmdsWhenOneIsCleared" fullname="CharacterCommanderTest.TwoPendingCmdsWhenOneIsCleared" methodname="TwoPendingCmdsWhenOneIsCleared" classname="CharacterCommanderTest" runstate="Runnable" seed="1567840864" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000182" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1011" name="TwoPendingCmdsWhenTakenInOrder" fullname="CharacterCommanderTest.TwoPendingCmdsWhenTakenInOrder" methodname="TwoPendingCmdsWhenTakenInOrder" classname="CharacterCommanderTest" runstate="Runnable" seed="388947294" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000130" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1047" name="CombatActionTests" fullname="CombatActionTests" classname="CombatActionTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.039829" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1048" name="EngagementRange_IsIndependentFromActionHitRange" fullname="CombatActionTests.EngagementRange_IsIndependentFromActionHitRange" methodname="EngagementRange_IsIndependentFromActionHitRange" classname="CombatActionTests" runstate="Runnable" seed="2099541769" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.009646" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1049" name="LegacyEngagementRange_FallsBackToPreviousStoppingRange" fullname="CombatActionTests.LegacyEngagementRange_FallsBackToPreviousStoppingRange" methodname="LegacyEngagementRange_FallsBackToPreviousStoppingRange" classname="CombatActionTests" runstate="Runnable" seed="674063382" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000155" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1051" name="LegacyProjectileAction_MigratesToProjectileSubtype" fullname="CombatActionTests.LegacyProjectileAction_MigratesToProjectileSubtype" methodname="LegacyProjectileAction_MigratesToProjectileSubtype" classname="CombatActionTests" runstate="Runnable" seed="1345023086" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.005775" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1052" name="LegacySummonAction_MigratesToSummonSubtype" fullname="CombatActionTests.LegacySummonAction_MigratesToSummonSubtype" methodname="LegacySummonAction_MigratesToSummonSubtype" classname="CombatActionTests" runstate="Runnable" seed="964510954" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.002906" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1050" name="ManagedCombatActions_RoundTripDerivedTypes" fullname="CombatActionTests.ManagedCombatActions_RoundTripDerivedTypes" methodname="ManagedCombatActions_RoundTripDerivedTypes" classname="CombatActionTests" runstate="Runnable" seed="2143229743" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.009031" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1055" name="MigrateLegacyCombatActions_ConvertsAndClearsOldList" fullname="CombatActionTests.MigrateLegacyCombatActions_ConvertsAndClearsOldList" methodname="MigrateLegacyCombatActions_ConvertsAndClearsOldList" classname="CombatActionTests" runstate="Runnable" seed="1618951482" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.002040" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1053" name="TargetTracker_KeepsFirstObservedUnitWhenTargetsOverlap" fullname="CombatActionTests.TargetTracker_KeepsFirstObservedUnitWhenTargetsOverlap" methodname="TargetTracker_KeepsFirstObservedUnitWhenTargetsOverlap" classname="CombatActionTests" runstate="Runnable" seed="1660068707" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.004822" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1054" name="TargetTracker_PrefersCurrentValidTargetThenNearestFallback" fullname="CombatActionTests.TargetTracker_PrefersCurrentValidTargetThenNearestFallback" methodname="TargetTracker_PrefersCurrentValidTargetThenNearestFallback" classname="CombatActionTests" runstate="Runnable" seed="1626091721" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000710" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1056" name="ExpectedOutcomeCalculatorTests" fullname="ExpectedOutcomeCalculatorTests" classname="ExpectedOutcomeCalculatorTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.004718" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1059" name="Aoe_GainsEffectivenessAgainstMultipleTargets" fullname="ExpectedOutcomeCalculatorTests.Aoe_GainsEffectivenessAgainstMultipleTargets" methodname="Aoe_GainsEffectivenessAgainstMultipleTargets" classname="ExpectedOutcomeCalculatorTests" runstate="Runnable" seed="356302032" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000100" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1061" name="AoeTargetLimit_CapsTargetMultiplier" fullname="ExpectedOutcomeCalculatorTests.AoeTargetLimit_CapsTargetMultiplier" methodname="AoeTargetLimit_CapsTargetMultiplier" classname="ExpectedOutcomeCalculatorTests" runstate="Runnable" seed="903039771" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000049" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1057" name="IdenticalArmies_ReturnTie" fullname="ExpectedOutcomeCalculatorTests.IdenticalArmies_ReturnTie" methodname="IdenticalArmies_ReturnTie" classname="ExpectedOutcomeCalculatorTests" runstate="Runnable" seed="265113033" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000035" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1058" name="MoreUnits_GainNonlinearCombinedStrength" fullname="ExpectedOutcomeCalculatorTests.MoreUnits_GainNonlinearCombinedStrength" methodname="MoreUnits_GainNonlinearCombinedStrength" classname="ExpectedOutcomeCalculatorTests" runstate="Runnable" seed="1297333652" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000042" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1060" name="RangeAdvantage_ImprovesEstimatedOutcome" fullname="ExpectedOutcomeCalculatorTests.RangeAdvantage_ImprovesEstimatedOutcome" methodname="RangeAdvantage_ImprovesEstimatedOutcome" classname="ExpectedOutcomeCalculatorTests" runstate="Runnable" seed="694515869" result="Passed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000030" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1062" name="MainMenuTest" fullname="MainMenuTest" classname="MainMenuTest" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.060108" total="6" passed="0" failed="6" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="ParameterizedMethod" id="1069" name="clickToSubmenuAndBackFromSubmenu" fullname="MainMenuTest.clickToSubmenuAndBackFromSubmenu" classname="MainMenuTest" runstate="Runnable" testcasecount="4" result="Failed" site="Child" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.041301" total="4" passed="0" failed="4" inconclusive="0" skipped="0" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-case id="1065" name="clickToSubmenuAndBackFromSubmenu(&quot;LevelSelectMenu&quot;)" fullname="MainMenuTest.clickToSubmenuAndBackFromSubmenu(&quot;LevelSelectMenu&quot;)" methodname="clickToSubmenuAndBackFromSubmenu" classname="MainMenuTest" runstate="Runnable" seed="995775791" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.022842" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+            <failure>
+              <message><![CDATA[System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+              <stack-trace><![CDATA[  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at MainMenuTest+<clickToSubmenuAndBackFromSubmenu>d__14.MoveNext () [0x00040] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/SceneBuilding/Scenes/GameScenes/MainMenuTest.cs:217 
+  at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44 ]]></stack-trace>
+            </failure>
+          </test-case>
+          <test-case id="1066" name="clickToSubmenuAndBackFromSubmenu(&quot;Credits&quot;)" fullname="MainMenuTest.clickToSubmenuAndBackFromSubmenu(&quot;Credits&quot;)" methodname="clickToSubmenuAndBackFromSubmenu" classname="MainMenuTest" runstate="Runnable" seed="1127567966" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.010829" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+            <failure>
+              <message><![CDATA[System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+              <stack-trace><![CDATA[  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at MainMenuTest+<clickToSubmenuAndBackFromSubmenu>d__14.MoveNext () [0x00040] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/SceneBuilding/Scenes/GameScenes/MainMenuTest.cs:217 
+  at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44 ]]></stack-trace>
+            </failure>
+          </test-case>
+          <test-case id="1067" name="clickToSubmenuAndBackFromSubmenu(&quot;Controls&quot;)" fullname="MainMenuTest.clickToSubmenuAndBackFromSubmenu(&quot;Controls&quot;)" methodname="clickToSubmenuAndBackFromSubmenu" classname="MainMenuTest" runstate="Runnable" seed="1900863103" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.002895" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+            <failure>
+              <message><![CDATA[System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+              <stack-trace><![CDATA[  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at MainMenuTest+<clickToSubmenuAndBackFromSubmenu>d__14.MoveNext () [0x00040] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/SceneBuilding/Scenes/GameScenes/MainMenuTest.cs:217 
+  at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44 ]]></stack-trace>
+            </failure>
+          </test-case>
+          <test-case id="1068" name="clickToSubmenuAndBackFromSubmenu(&quot;Settings&quot;)" fullname="MainMenuTest.clickToSubmenuAndBackFromSubmenu(&quot;Settings&quot;)" methodname="clickToSubmenuAndBackFromSubmenu" classname="MainMenuTest" runstate="Runnable" seed="2124667080" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.002780" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+            <failure>
+              <message><![CDATA[System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+              <stack-trace><![CDATA[  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at MainMenuTest+<clickToSubmenuAndBackFromSubmenu>d__14.MoveNext () [0x00040] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/SceneBuilding/Scenes/GameScenes/MainMenuTest.cs:217 
+  at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44 ]]></stack-trace>
+            </failure>
+          </test-case>
+        </test-suite>
+        <test-case id="1063" name="IsInitialScene" fullname="MainMenuTest.IsInitialScene" methodname="IsInitialScene" classname="MainMenuTest" runstate="Runnable" seed="129349027" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.009781" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  Expected string length 9 but was 8. Strings differ at index 4.
+  Expected: "Main menu"
+  But was:  "MainMenu"
+  ---------------^
+]]></message>
+            <stack-trace><![CDATA[at MainMenuTest+<IsInitialScene>d__12.MoveNext () [0x0002d] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/SceneBuilding/Scenes/GameScenes/MainMenuTest.cs:191
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1064" name="TopMenuIsInitiallyDisplayed" fullname="MainMenuTest.TopMenuIsInitiallyDisplayed" methodname="TopMenuIsInitiallyDisplayed" classname="MainMenuTest" runstate="Runnable" seed="560699583" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.003406" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+            <stack-trace><![CDATA[  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at MainMenuTest+<TopMenuIsInitiallyDisplayed>d__13.MoveNext () [0x0002e] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/SceneBuilding/Scenes/GameScenes/MainMenuTest.cs:198 
+  at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44 ]]></stack-trace>
+          </failure>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1037" name="NullPlayerHealthbarTest" fullname="NullPlayerHealthbarTest" classname="NullPlayerHealthbarTest" runstate="Runnable" testcasecount="3" result="Failed" label="Error" site="SetUp" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.005440" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          <stack-trace><![CDATA[  at PlayerHealthbarTestBase.LoadPrefabs () [0x00020] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/Code/Scripts/Levels/Gameplay/UI/PlayerHealthbarTest.cs:37 
+  at (wrapper managed-to-native) System.Reflection.RuntimeMethodInfo.InternalInvoke(System.Reflection.RuntimeMethodInfo,object,object[],System.Exception&)
+  at System.Reflection.RuntimeMethodInfo.Invoke (System.Object obj, System.Reflection.BindingFlags invokeAttr, System.Reflection.Binder binder, System.Object[] parameters, System.Globalization.CultureInfo culture) [0x0006a] in <032c206a1674455bacfc3546f1de5ef3>:0 ]]></stack-trace>
+        </failure>
+        <test-case id="1039" name="GetStatsWithNoActivePlayerReturnsNull" fullname="NullPlayerHealthbarTest.GetStatsWithNoActivePlayerReturnsNull" methodname="GetStatsWithNoActivePlayerReturnsNull" classname="NullPlayerHealthbarTest" runstate="Runnable" seed="430890674" result="Failed" label="Error" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[OneTimeSetUp: System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          </failure>
+        </test-case>
+        <test-case id="1040" name="GetStatsWithNullPlayerReturnsNull" fullname="NullPlayerHealthbarTest.GetStatsWithNullPlayerReturnsNull" methodname="GetStatsWithNullPlayerReturnsNull" classname="NullPlayerHealthbarTest" runstate="Runnable" seed="608492616" result="Failed" label="Error" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[OneTimeSetUp: System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          </failure>
+        </test-case>
+        <test-case id="1038" name="StartWithNullPlayerSoHealthbarIsEmpty" fullname="NullPlayerHealthbarTest.StartWithNullPlayerSoHealthbarIsEmpty" methodname="StartWithNullPlayerSoHealthbarIsEmpty" classname="NullPlayerHealthbarTest" runstate="Runnable" seed="471887689" result="Failed" label="Error" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[OneTimeSetUp: System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          </failure>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1041" name="PlayerHealthbarTest" fullname="PlayerHealthbarTest" classname="PlayerHealthbarTest" runstate="Runnable" testcasecount="5" result="Failed" label="Error" site="SetUp" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.004180" total="5" passed="0" failed="5" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          <stack-trace><![CDATA[  at PlayerHealthbarTestBase.LoadPrefabs () [0x00020] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/Code/Scripts/Levels/Gameplay/UI/PlayerHealthbarTest.cs:37 
+  at (wrapper managed-to-native) System.Reflection.RuntimeMethodInfo.InternalInvoke(System.Reflection.RuntimeMethodInfo,object,object[],System.Exception&)
+  at System.Reflection.RuntimeMethodInfo.Invoke (System.Object obj, System.Reflection.BindingFlags invokeAttr, System.Reflection.Binder binder, System.Object[] parameters, System.Globalization.CultureInfo culture) [0x0006a] in <032c206a1674455bacfc3546f1de5ef3>:0 ]]></stack-trace>
+        </failure>
+        <test-case id="1046" name="DeactivatingPlayerClearsTheSlider" fullname="PlayerHealthbarTest.DeactivatingPlayerClearsTheSlider" methodname="DeactivatingPlayerClearsTheSlider" classname="PlayerHealthbarTest" runstate="Runnable" seed="1422496265" result="Failed" label="Error" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[OneTimeSetUp: System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          </failure>
+        </test-case>
+        <test-case id="1045" name="GetStatsOfPlayerWithoutStatsReturnsNull" fullname="PlayerHealthbarTest.GetStatsOfPlayerWithoutStatsReturnsNull" methodname="GetStatsOfPlayerWithoutStatsReturnsNull" classname="PlayerHealthbarTest" runstate="Runnable" seed="1390167733" result="Failed" label="Error" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[OneTimeSetUp: System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          </failure>
+        </test-case>
+        <test-case id="1042" name="InitialSliderMatchesPlayer" fullname="PlayerHealthbarTest.InitialSliderMatchesPlayer" methodname="InitialSliderMatchesPlayer" classname="PlayerHealthbarTest" runstate="Runnable" seed="1793449854" result="Failed" label="Error" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[OneTimeSetUp: System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          </failure>
+        </test-case>
+        <test-case id="1043" name="SliderUpdatesWithPlayerDamage" fullname="PlayerHealthbarTest.SliderUpdatesWithPlayerDamage" methodname="SliderUpdatesWithPlayerDamage" classname="PlayerHealthbarTest" runstate="Runnable" seed="1520240364" result="Failed" label="Error" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[OneTimeSetUp: System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          </failure>
+        </test-case>
+        <test-case id="1044" name="SliderUpdatesWithPlayerDeath" fullname="PlayerHealthbarTest.SliderUpdatesWithPlayerDeath" methodname="SliderUpdatesWithPlayerDeath" classname="PlayerHealthbarTest" runstate="Runnable" seed="348947872" result="Failed" label="Error" site="Parent" start-time="0001-01-01 00:00:00Z" end-time="0001-01-01 00:00:00Z" duration="0.000000" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+          </properties>
+          <failure>
+            <message><![CDATA[OneTimeSetUp: System.InvalidOperationException : Prefab not found at path: Assets/SceneBuilding/Prefabs/Characters/Player/Player.prefab]]></message>
+          </failure>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1018" name="SceneActivityManagerTest" fullname="SceneActivityManagerTest" classname="SceneActivityManagerTest" runstate="Runnable" testcasecount="11" result="Failed" site="Child" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.054931" total="11" passed="0" failed="11" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1025" name="ActivateByNameSucceeds" fullname="SceneActivityManagerTest.ActivateByNameSucceeds" methodname="ActivateByNameSucceeds" classname="SceneActivityManagerTest" runstate="Runnable" seed="1886137194" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.009980" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1024" name="ActivatePreviousAtInitialSAHasNoEffect" fullname="SceneActivityManagerTest.ActivatePreviousAtInitialSAHasNoEffect" methodname="ActivatePreviousAtInitialSAHasNoEffect" classname="SceneActivityManagerTest" runstate="Runnable" seed="1816612803" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.005527" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1023" name="ActivatePreviousSASucceeds" fullname="SceneActivityManagerTest.ActivatePreviousSASucceeds" methodname="ActivatePreviousSASucceeds" classname="SceneActivityManagerTest" runstate="Runnable" seed="824899222" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.004625" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1028" name="ActivationInvokesChangeEvent" fullname="SceneActivityManagerTest.ActivationInvokesChangeEvent" methodname="ActivationInvokesChangeEvent" classname="SceneActivityManagerTest" runstate="Runnable" seed="1406501218" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.003739" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1029" name="ActivationThrowsWhenSAIsNotFound" fullname="SceneActivityManagerTest.ActivationThrowsWhenSAIsNotFound" methodname="ActivationThrowsWhenSAIsNotFound" classname="SceneActivityManagerTest" runstate="Runnable" seed="1858138164" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.003345" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1026" name="InInitialSASucceeds" fullname="SceneActivityManagerTest.InInitialSASucceeds" methodname="InInitialSASucceeds" classname="SceneActivityManagerTest" runstate="Runnable" seed="523608951" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.003600" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1027" name="NotInInitialSASucceeds" fullname="SceneActivityManagerTest.NotInInitialSASucceeds" methodname="NotInInitialSASucceeds" classname="SceneActivityManagerTest" runstate="Runnable" seed="1946341071" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.003329" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1019" name="StartCachesAllSAObjects" fullname="SceneActivityManagerTest.StartCachesAllSAObjects" methodname="StartCachesAllSAObjects" classname="SceneActivityManagerTest" runstate="Runnable" seed="634232051" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.003522" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1020" name="StartDetectsInitialSA" fullname="SceneActivityManagerTest.StartDetectsInitialSA" methodname="StartDetectsInitialSA" classname="SceneActivityManagerTest" runstate="Runnable" seed="937461858" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.003363" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1022" name="StartThrowsForSANamingConflict" fullname="SceneActivityManagerTest.StartThrowsForSANamingConflict" methodname="StartThrowsForSANamingConflict" classname="SceneActivityManagerTest" runstate="Runnable" seed="825490347" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.004140" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+        <test-case id="1021" name="StartThrowsOnMultipleInitialSAs" fullname="SceneActivityManagerTest.StartThrowsOnMultipleInitialSAs" methodname="StartThrowsOnMultipleInitialSAs" classname="SceneActivityManagerTest" runstate="Runnable" seed="1686550477" result="Failed" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.004534" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.
+TearDown : Unhandled log message: '[Error] Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+            <stack-trace><![CDATA[UnityEngine.Object:Destroy (UnityEngine.Object)
+SceneActivityManagerTest/<TearDown>d__5:MoveNext () (at Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityManagerTest.cs:41)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+Destroy may not be called from edit mode! Use DestroyImmediate instead.
+Destroying an object in edit mode destroys it permanently.
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1030" name="SceneActivityTest" fullname="SceneActivityTest" classname="SceneActivityTest" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.021433" total="6" passed="0" failed="6" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1031" name="StartActivityEnablesObjectByDefault" fullname="SceneActivityTest.StartActivityEnablesObjectByDefault" methodname="StartActivityEnablesObjectByDefault" classname="SceneActivityTest" runstate="Runnable" seed="348754571" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.000686" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+            <stack-trace><![CDATA[--SetUp
+  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at SceneActivityTest+<LoadSceneObjects>d__2.MoveNext () [0x0002e] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityTest.cs:17 
+  at UnityEngine.TestTools.EnumeratorHelper+<ProgressOnEnumerator>d__5.MoveNext () [0x00029] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/EnumeratorHelper.cs:35 
+  at UnityEngine.TestTools.BeforeAfterTestCommandBase`1+<ExecuteEnumerable>d__16[T].MoveNext () [0x00180] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:155 ]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1032" name="StartActivityRaisesStartEvent" fullname="SceneActivityTest.StartActivityRaisesStartEvent" methodname="StartActivityRaisesStartEvent" classname="SceneActivityTest" runstate="Runnable" seed="1172885751" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.002230" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+            <stack-trace><![CDATA[--SetUp
+  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at SceneActivityTest+<LoadSceneObjects>d__2.MoveNext () [0x0002e] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityTest.cs:17 
+  at UnityEngine.TestTools.EnumeratorHelper+<ProgressOnEnumerator>d__5.MoveNext () [0x00029] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/EnumeratorHelper.cs:35 
+  at UnityEngine.TestTools.BeforeAfterTestCommandBase`1+<ExecuteEnumerable>d__16[T].MoveNext () [0x00180] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:155 ]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1033" name="StartActivityWithDisabledDefaultDoesNothing" fullname="SceneActivityTest.StartActivityWithDisabledDefaultDoesNothing" methodname="StartActivityWithDisabledDefaultDoesNothing" classname="SceneActivityTest" runstate="Runnable" seed="654821525" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.004306" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+            <stack-trace><![CDATA[--SetUp
+  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at SceneActivityTest+<LoadSceneObjects>d__2.MoveNext () [0x0002e] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityTest.cs:17 
+  at UnityEngine.TestTools.EnumeratorHelper+<ProgressOnEnumerator>d__5.MoveNext () [0x00029] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/EnumeratorHelper.cs:35 
+  at UnityEngine.TestTools.BeforeAfterTestCommandBase`1+<ExecuteEnumerable>d__16[T].MoveNext () [0x00180] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:155 ]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1034" name="StopActivityDisablesObjectByDefault" fullname="SceneActivityTest.StopActivityDisablesObjectByDefault" methodname="StopActivityDisablesObjectByDefault" classname="SceneActivityTest" runstate="Runnable" seed="1305266670" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.004015" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+            <stack-trace><![CDATA[--SetUp
+  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at SceneActivityTest+<LoadSceneObjects>d__2.MoveNext () [0x0002e] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityTest.cs:17 
+  at UnityEngine.TestTools.EnumeratorHelper+<ProgressOnEnumerator>d__5.MoveNext () [0x00029] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/EnumeratorHelper.cs:35 
+  at UnityEngine.TestTools.BeforeAfterTestCommandBase`1+<ExecuteEnumerable>d__16[T].MoveNext () [0x00180] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:155 ]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1035" name="StopActivityRaisesStopEvent" fullname="SceneActivityTest.StopActivityRaisesStopEvent" methodname="StopActivityRaisesStopEvent" classname="SceneActivityTest" runstate="Runnable" seed="1335524427" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.002613" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+            <stack-trace><![CDATA[--SetUp
+  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at SceneActivityTest+<LoadSceneObjects>d__2.MoveNext () [0x0002e] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityTest.cs:17 
+  at UnityEngine.TestTools.EnumeratorHelper+<ProgressOnEnumerator>d__5.MoveNext () [0x00029] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/EnumeratorHelper.cs:35 
+  at UnityEngine.TestTools.BeforeAfterTestCommandBase`1+<ExecuteEnumerable>d__16[T].MoveNext () [0x00180] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:155 ]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1036" name="StopActivityWithDisabledDefaultDoesNothing" fullname="SceneActivityTest.StopActivityWithDisabledDefaultDoesNothing" methodname="StopActivityWithDisabledDefaultDoesNothing" classname="SceneActivityTest" runstate="Runnable" seed="319071705" result="Failed" label="Error" start-time="2026-12-22 07:00:50Z" end-time="2026-12-22 07:00:50Z" duration="0.003950" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[SetUp : System.InvalidOperationException : This can only be used during play mode, please use EditorSceneManager.OpenScene() instead.]]></message>
+            <stack-trace><![CDATA[--SetUp
+  at (wrapper managed-to-native) UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal_Injected(UnityEngine.Bindings.ManagedSpanWrapper&,int,UnityEngine.SceneManagement.LoadSceneParameters&,bool)
+  at UnityEngine.SceneManagement.SceneManagerAPIInternal.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00029] in <4ac7440922e348fbb08970d48cebc0b2>:0 
+  at UnityEngine.SceneManagement.SceneManagerAPI.LoadSceneAsyncByNameOrIndex (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00000] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:39 
+  at UnityEngine.SceneManagement.SceneManager.LoadSceneAsyncNameIndexInternal (System.String sceneName, System.Int32 sceneBuildIndex, UnityEngine.SceneManagement.LoadSceneParameters parameters, System.Boolean mustCompleteNextFrame) [0x00011] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.bindings.cs:114 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneParameters parameters) [0x00001] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:124 
+  at UnityEngine.SceneManagement.SceneManager.LoadScene (System.String sceneName, UnityEngine.SceneManagement.LoadSceneMode mode) [0x00009] in /Users/bokken/build/output/unity/unity/Runtime/Export/SceneManager/SceneManager.cs:112 
+  at SceneActivityTest+<LoadSceneObjects>d__2.MoveNext () [0x0002e] in /Users/jessedawson/Desktop/life folders/Coding Projects/Unity projects/Evocation/Assets/Code/Tests/Code/Scripts/General/SceneActivity/SceneActivityTest.cs:17 
+  at UnityEngine.TestTools.EnumeratorHelper+<ProgressOnEnumerator>d__5.MoveNext () [0x00029] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/EnumeratorHelper.cs:35 
+  at UnityEngine.TestTools.BeforeAfterTestCommandBase`1+<ExecuteEnumerable>d__16[T].MoveNext () [0x00180] in ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:155 ]]></stack-trace>
+          </failure>
+          <output><![CDATA[Saving results to: /Users/jessedawson/Library/Application Support/DefaultCompany/Evocation/TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

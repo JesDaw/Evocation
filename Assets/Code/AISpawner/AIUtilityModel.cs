@@ -28,7 +28,7 @@ namespace AIEnemy
         // the balance between military candidates and upgrades before the playtest.
         public float reactiveScale = 0.35f;
         public float proactiveScale = 0.35f;
-        public float reactiveHalfGain = 3f;            // PROVISIONAL; observed raw 1.36 -> .312, 9.63 -> .763
+        public float reactiveHalfGain = 0.25f;         // ExpectedOutcomeCalculator now returns signed health fractions; 0.25 = quarter-health improvement at half normalized gain.
         public float proactiveHalfGain = 1.5f;         // PROVISIONAL; calibrate with Stage 0 data
         public float rationalNormalizationBlend = 0.35f; // 0 = legacy tanh, 1 = rational; safe pre-playtest default
         public float fundingDelayTauSeconds = 20f;     // financing-delay discount.  PROVISIONAL
