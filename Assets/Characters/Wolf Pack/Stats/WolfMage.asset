@@ -57,10 +57,10 @@ MonoBehaviour:
   valueAndLevelBreakdown:
     _spawnCost: 0
     _spawnCooldown: 10
-    Level_Total: 206.29607
-    Level_Discrepancy: 206.29607
-    _CalculatedPower: 206.29607
-    _ValueDiscrepancy: 206.29607
+    Level_Total: 223.69118
+    Level_Discrepancy: 223.69118
+    _CalculatedPower: 223.69118
+    _ValueDiscrepancy: 223.69118
     Attack: 11.72834
     Defense: 31.108942
     SpaceControl: 1.7855798
@@ -101,6 +101,31 @@ MonoBehaviour:
   _ActionCooldown: 2
   _KnockBackVelocity: 10
   _KnockBackAngle: 20
+  _CpuKnockBackDuration: 0.35
+  _CpuKnockBackSpeedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 34
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 34
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   legacyCombatActions:
   - actionName: Magic ball
     priority: 1
@@ -325,7 +350,118 @@ MonoBehaviour:
     zoneSticky: 1
     excludeCasterFromZone: 1
     applicationMode: 0
-  selectableCombatActions: []
+  selectableCombatActions:
+  - rid: 8398240759868555361
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 8398240759868555361
+      type: {class: CombatAction, ns: , asm: CodeAssembly}
+      data:
+        actionName: Magic ball
+        priority: 0
+        definesStoppingRange: 0
+        rangePercent: 1
+        extendsForward: 1
+        targetFriendly: 0
+        includeSelf: 0
+        targetCondition: 0
+        maxTargets: 1
+        castCooldown: 2
+        ScaleEffectsWithUsersStats: 1
+        healthChangePercent: -1
+        knockbackPercent: 1
+        zoneSpawnPosition: 0
+        ZoneTargetsEnemies: 0
+        legacyUseProjectile: 0
+        legacyProjectileSettings:
+          prefab: {fileID: 0}
+          speed: 15
+          maxTravelTime: 5
+          maxHeight: 2
+          trajectoryCurve:
+            serializedVersion: 2
+            m_Curve:
+            - serializedVersion: 3
+              time: 0
+              value: 0
+              inSlope: 0
+              outSlope: 0
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            - serializedVersion: 3
+              time: 0.5
+              value: 1
+              inSlope: 0
+              outSlope: 0
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            - serializedVersion: 3
+              time: 1
+              value: 0
+              inSlope: 0
+              outSlope: 0
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            m_PreInfinity: 2
+            m_PostInfinity: 2
+            m_RotationOrder: 4
+          axisCorrectionCurve:
+            serializedVersion: 2
+            m_Curve:
+            - serializedVersion: 3
+              time: 0
+              value: 0
+              inSlope: 0
+              outSlope: 1
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            - serializedVersion: 3
+              time: 1
+              value: 1
+              inSlope: 1
+              outSlope: 0
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            m_PreInfinity: 2
+            m_PostInfinity: 2
+            m_RotationOrder: 4
+          speedCurve:
+            serializedVersion: 2
+            m_Curve:
+            - serializedVersion: 3
+              time: 0
+              value: 1
+              inSlope: 0
+              outSlope: 0
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            - serializedVersion: 3
+              time: 1
+              value: 1
+              inSlope: 0
+              outSlope: 0
+              tangentMode: 0
+              weightedMode: 0
+              inWeight: 0
+              outWeight: 0
+            m_PreInfinity: 2
+            m_PostInfinity: 2
+            m_RotationOrder: 4
+        effectsOnHit: []
+        zoneData: {fileID: 0}
+        zoneSticky: 0
+        excludeCasterFromZone: 1
+        applicationMode: 0

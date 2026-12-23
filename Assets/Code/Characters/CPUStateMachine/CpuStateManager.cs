@@ -28,6 +28,7 @@ public class CpuStateManager : MonoBehaviour
     [HideInInspector] public Stats _AttackingStats;
     public ScriptableStats _ScrStats => _Stats.scriptableStats;
     public Action<State> OnCPUStateChange = delegate { };
+    public Action<Stats, string, float, float, float, bool, bool> OnCombatTimingDiagnostic = delegate { };
 
     [HideInInspector] public CombatAction _CurrentAction;
     [HideInInspector] public int _CurrentActionIndex;
@@ -35,6 +36,36 @@ public class CpuStateManager : MonoBehaviour
     [HideInInspector] public PlayerDangerDetector _CurrentDangerSignal;
 
     public CombatTargetTracker TargetTracker { get; } = new CombatTargetTracker();
+
+    public void ReportCombatTimingDiagnostic(
+        string eventType,
+        float stateElapsedMilliseconds = float.NaN,
+        bool hitboxFoundTarget = false)
+    {
+        if (_Stats == null) return;
+
+        float normalizedTime = float.NaN;
+        bool inTransition = false;
+        if (_Animator != null)
+        {
+            AnimatorStateInfo stateInfo = _Animator.GetCurrentAnimatorStateInfo(0);
+            normalizedTime = stateInfo.normalizedTime;
+            inTransition = _Animator.IsInTransition(0);
+        }
+
+        float cooldownRemaining = float.NaN;
+        if (_CurrentActionIndex >= 0 && _CurrentActionIndex < _Stats._ActionCooldownTimers.Count)
+            cooldownRemaining = Mathf.Max(0f, _Stats._ActionCooldownTimers[_CurrentActionIndex]);
+
+        OnCombatTimingDiagnostic?.Invoke(
+            _Stats,
+            eventType,
+            stateElapsedMilliseconds / 1000f,
+            normalizedTime,
+            cooldownRemaining,
+            inTransition,
+            hitboxFoundTarget);
+    }
 
     void Start()
     {

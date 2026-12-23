@@ -17,6 +17,7 @@ public class AnimationEventsController : MonoBehaviour
     public void attackAnimationEnd()
     {
         shouldAttack = true;
+        CharacterStats?.GetComponent<CpuStateManager>()?.ReportCombatTimingDiagnostic("AnimationAttackEvent");
         CharacterStats.OnDealDamage.Invoke();
     }
 

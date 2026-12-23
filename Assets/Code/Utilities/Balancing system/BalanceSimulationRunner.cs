@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 #if UNITY_EDITOR
@@ -10,7 +11,6 @@ using UnityEditor;
 
 public class BalanceSimulationRunner : MonoBehaviour
 {
-    const float AccuracyTargetRSquared = 0.95f;
     [Header("1. Spawner References")]
     [Tooltip("The Allied SpawnObjects component (spawns test characters on player side).")]
     public SpawnObjects alliedSpawner;
@@ -121,22 +121,93 @@ public class BalanceSimulationRunner : MonoBehaviour
     public bool runReactiveOutcomeTrials = true;
     [Tooltip("Generate every unique pairing from the tested roster. Self-mirror matchups are excluded.")]
     public bool reactiveUseAllPairs = true;
-    [Tooltip("All-pairs mode uses generated synthetic profiles too. Leave OFF for normal validation runs to avoid an unexpectedly large matchup matrix.")]
-    public bool reactiveIncludeSyntheticProfiles = false;
+    [Tooltip("Reactive combat validation uses authored roster assets so flagged cases can be replayed exactly. Retained for old scene serialization; synthetic profiles are not included.")]
+    [HideInInspector] public bool reactiveIncludeSyntheticProfiles = false;
+    [Tooltip("Adds same-unit mirror battles, which check simultaneous identical-CPU outcomes and combat side symmetry.")]
+    public bool reactiveIncludeSelfMirrors = true;
     [Tooltip("Used only when reactiveUseAllPairs is false. Team A is the negative side; Team B is the positive side.")]
     public List<ReactivePairing> reactiveSelectedPairs = new List<ReactivePairing>();
     [Min(1)] public int reactiveTrialsPerPair = 3;
-    [Tooltip("Run each pairing with both physical orientations to expose side/order effects in the exported trial rows.")]
-    public bool reactiveTestBothOrientations = true;
+    [Tooltip("When enabled, all repeats of a matchup reuse the repeat-1 random seed so timing spread measures simulation repeatability under identical inputs.")]
+    public bool reactiveRepeatSameSeedForDeterminism = false;
     [Min(1f)] public float reactiveTrialDurationSeconds = 60f;
     [Min(0.1f)] public float reactiveStartingSeparation = 16f;
-    [Min(0f)] public float reactiveStartupGraceSeconds = 0.15f;
+    [Tooltip("Fraction of distinct pairings reserved for a locked reactive validation holdout. All repeats and orientations of a pairing stay in the same split.")]
+    [Min(3)] public int reactiveHoldoutStride = 5;
+    [Tooltip("Maximum absolute error in signed remaining-health margin, where each side's remaining HP is normalized by its initial HP.")]
+    [Range(0f, 1f)] public float reactiveMarginTolerance = 0.05f;
+    [Tooltip("Required fraction of valid held-out margin and duration trials within their respective tolerances.")]
+    [Range(0f, 1f)] public float reactiveRequiredWithinToleranceRate = 0.90f;
+    [Tooltip("Maximum relative error in predicted battle duration. The absolute tolerance applies near zero.")]
+    [Range(0f, 1f)] public float reactiveDurationRelativeTolerance = 0.05f;
+    [Min(0f)] public float reactiveDurationAbsoluteToleranceSeconds = 0.25f;
+    [Tooltip("Time scale used for flagged-case replays so their timing and animation can be inspected more easily.")]
+    [Range(1f, 2f)] public float reactiveReplayTimeScale = 1.5f;
+    public string reactiveReplayManifestFileName = "ReactiveValidationReplayCases.json";
+
+    [System.Serializable]
+    public class ReactiveReplayCaseData
+    {
+        public string caseId;
+        public string teamAAssetPath;
+        public string teamBAssetPath;
+        public int repeat;
+        public int orientation;
+        public bool isHeldOut;
+        public bool holdoutUsedForDebugging;
+        public float startingSeparation;
+        public float trialTimeLimitSeconds;
+        public float simulationTimeScale;
+        public float fixedDeltaTime;
+        public Vector3 teamAStartPosition;
+        public Vector3 teamBStartPosition;
+        public int randomSeed;
+        public bool hasObservedOutcome;
+        public float predictedHealthMargin;
+        public float actualHealthMargin;
+        public float predictedDurationSeconds;
+        public float predictedFirstPostKnockbackHitDelaySeconds;
+        public float observedFirstPostKnockbackHitDelaySeconds;
+        public float predictedEngagementReentryDelaySeconds;
+        public float observedEngagementReentryDelaySeconds;
+        public int predictedHitCount;
+        public int predictedKnockbackCount;
+        public List<ExpectedOutcomeCalculator.DuelEventTrace> predictedEventTrace = new List<ExpectedOutcomeCalculator.DuelEventTrace>();
+        public List<ExpectedOutcomeCalculator.DuelEventTrace> observedEventTrace = new List<ExpectedOutcomeCalculator.DuelEventTrace>();
+        public float durationSeconds;
+        public float teamAInitialHp;
+        public float teamBInitialHp;
+        public float teamARemainingHp;
+        public float teamBRemainingHp;
+        public int teamAHitsLanded;
+        public int teamBHitsLanded;
+        public string outcome;
+        public string inspectionNotes;
+    }
+
+    sealed class PendingObservedHitSnapshot
+    {
+        public ExpectedOutcomeCalculator.DuelEventTrace trace;
+        public Stats target;
+    }
+
+    [System.Serializable]
+    class ReactiveReplayCaseCollection
+    {
+        public List<ReactiveReplayCaseData> cases = new List<ReactiveReplayCaseData>();
+    }
 
     [System.Serializable]
     public class ReactivePairing
     {
         public ScriptableStats teamA;
         public ScriptableStats teamB;
+        [HideInInspector] public bool isHeldOut;
+        [HideInInspector] public int randomSeedOverride;
+        [HideInInspector] public bool hasRandomSeedOverride;
+        [HideInInspector] public bool hasFixedStartPositions;
+        [HideInInspector] public Vector3 teamAStartPosition;
+        [HideInInspector] public Vector3 teamBStartPosition;
     }
 
     [System.Serializable]
@@ -144,20 +215,60 @@ public class BalanceSimulationRunner : MonoBehaviour
     {
         public string teamAName;
         public string teamBName;
+        public ScriptableStats teamAAsset;
+        public ScriptableStats teamBAsset;
+        public string caseId;
         public int repeat;
         public int orientation;
+        public float startingSeparation;
+        public float trialTimeLimitSeconds;
+        public float simulationTimeScale;
+        public float fixedDeltaTime;
+        public Vector3 teamAStartPosition;
+        public Vector3 teamBStartPosition;
+        public int randomSeed;
+        public bool isReplay;
         public float predictedHealthMargin;
         public float actualHealthMargin;
         public float absolutePredictionError;
+        public float durationPredictionErrorSeconds;
+        public float predictedDurationSeconds;
+        public float predictedFirstPostKnockbackHitDelaySeconds;
+        public float observedFirstPostKnockbackHitDelaySeconds;
+        public float predictedEngagementReentryDelaySeconds;
+        public float observedEngagementReentryDelaySeconds;
+        public int predictedHitCount;
+        public int predictedKnockbackCount;
+        public List<ExpectedOutcomeCalculator.DuelEventTrace> predictedEventTrace = new List<ExpectedOutcomeCalculator.DuelEventTrace>();
+        public List<ExpectedOutcomeCalculator.DuelEventTrace> observedEventTrace = new List<ExpectedOutcomeCalculator.DuelEventTrace>();
         public float durationSeconds;
+        public float secondsToFirstAttackState;
+        public float teamASecondsToAttackState;
+        public float teamBSecondsToAttackState;
+        public float secondsFromFirstAttackToDamage;
+        public float secondsFromFirstAttackToResolution;
+        public float teamADeathSecondsFromFirstAttack;
+        public float teamBDeathSecondsFromFirstAttack;
         public float teamAInitialHp;
         public float teamBInitialHp;
         public float teamARemainingHp;
         public float teamBRemainingHp;
+        public int teamAHitsLanded;
+        public int teamBHitsLanded;
         public string outcome;
         public bool validForAccuracy;
+        public bool validForDuration;
+        public bool isHeldOut;
+        public bool holdoutUsedForDebugging;
+        public bool marginWithinTolerance;
+        public bool durationWithinTolerance;
+        public bool predictedWinnerCorrect;
+        public bool signOrWinnerMismatch;
+        public bool falseSafePrediction;
+        public string invalidReason;
         public int accuracyRank;
         public bool flaggedForInspection;
+        public string inspectionNotes;
     }
 
     [HideInInspector] public float frontlineVelocityWeight = 0.25f;
@@ -195,6 +306,24 @@ public class BalanceSimulationRunner : MonoBehaviour
     public float stallSyntheticHoldoutRSquared;
     [Tooltip("R² comparing ExpectedOutcomeCalculator's signed health-margin predictions with actual signed remaining-health margins from valid 1v1 trials. Timed-out trials are excluded.")]
     public float reactiveHealthMarginRSquared = -999f;
+    [Tooltip("Held-out reactive trial fraction whose health-margin error is within the configured tolerance.")]
+    public float reactiveHeldOutMarginWithinToleranceRate = -1f;
+    [Tooltip("Held-out reactive trial fraction whose duration error is within the configured tolerance.")]
+    public float reactiveHeldOutDurationWithinToleranceRate = -1f;
+    public int reactiveHeldOutValidMarginCount;
+    public int reactiveHeldOutValidDurationCount;
+    public float reactiveHeldOutMarginMae;
+    public float reactiveHeldOutMarginRmse;
+    public float reactiveHeldOutMarginP95;
+    public float reactiveHeldOutMarginWorst;
+    public float reactiveHeldOutWinnerAccuracyRate;
+    public int reactiveHeldOutFalseSafeCount;
+    public float reactiveHeldOutDurationMaeSeconds;
+    public float reactiveHeldOutDurationP95Seconds;
+    public int reactiveHeldOutUniqueMarginMatchups;
+    public int reactiveHeldOutUniqueDurationMatchups;
+    public float reactiveHeldOutMarginMatchupPassRate = -1f;
+    public float reactiveHeldOutDurationMatchupPassRate = -1f;
     [Tooltip("Raw unconstrained log-regression movement coefficients; compare these to the actual model coefficient to detect clamping.")]
     public float combatRawMovementCoefficient;
     public float groundRawMovementCoefficient;
@@ -413,6 +542,69 @@ public class BalanceSimulationRunner : MonoBehaviour
         if (autoUpdateScriptableStats)
             Debug.LogWarning("[BalanceSim] Auto Update ScriptableStats is enabled. This run will overwrite calculated power/value discrepancy fields on real ScriptableStats and ClanStats assets.", this);
         StartCoroutine(RunSuiteCoroutine());
+    }
+
+    /// <summary>Runs only the real-combat reactive validation matrix, without fitting unit models.</summary>
+    public void StartReactiveValidationSuite()
+    {
+        if (!Application.isPlaying) { Debug.LogWarning("[BalanceSim] Enter Play Mode to run reactive validation.", this); return; }
+        if (isRunning) return;
+        AutoWireReferences();
+        if (alliedSpawner == null || enemySpawner == null)
+        {
+            currentStatus = "Reactive validation stopped: one or both spawners are not assigned.";
+            Debug.LogError("[BalanceSim] " + currentStatus);
+            return;
+        }
+
+        _originalTimeScale = Time.timeScale;
+        _hasOriginalTimeScale = true;
+        Time.timeScale = simulationTimeScale;
+        _realTimeStopwatch.Restart();
+        realTimeElapsedSeconds = 0f;
+        reactiveTrialResults.Clear();
+        isRunning = true;
+        currentStatus = "Starting reactive 1v1 validation...";
+        StartCoroutine(RunReactiveValidationOnlyCoroutine());
+    }
+
+    IEnumerator RunReactiveValidationOnlyCoroutine()
+    {
+        List<ScriptableStats> roster = GatherAllRosterUnits();
+        List<ReactivePairing> pairings = BuildReactivePairings(roster);
+        const int orientationCount = 1;
+        int total = pairings.Count * Mathf.Max(1, reactiveTrialsPerPair) * orientationCount;
+        int completed = 0;
+        foreach (ReactivePairing pairing in pairings)
+        {
+            for (int repeat = 0; repeat < Mathf.Max(1, reactiveTrialsPerPair); repeat++)
+            {
+                for (int orientation = 0; orientation < orientationCount; orientation++)
+                {
+                    realTimeElapsedSeconds = (float)_realTimeStopwatch.Elapsed.TotalSeconds;
+                    currentStatus = $"[{realTimeElapsedSeconds:F1}s] Reactive 1v1 [{completed + 1}/{total}] {pairing.teamA.name} vs {pairing.teamB.name}";
+                    ReactiveTrialResult result = null;
+                    yield return StartCoroutine(RunReactivePairTrial(pairing, repeat + 1, orientation, trial => result = trial));
+                    if (result != null) reactiveTrialResults.Add(result);
+                    completed++;
+                }
+            }
+        }
+
+        RankReactiveTrials();
+        LogReactiveDurationRepeatability();
+        reactiveHealthMarginRSquared = CalculateReactiveHealthMarginRSquared();
+        CalculateReactiveHeldOutAccuracy();
+        Time.timeScale = _originalTimeScale;
+        _hasOriginalTimeScale = false;
+        _realTimeStopwatch.Stop();
+        realTimeElapsedSeconds = (float)_realTimeStopwatch.Elapsed.TotalSeconds;
+        CleanupTrialObjects();
+        bool marginPassed = reactiveHeldOutMarginMatchupPassRate >= reactiveRequiredWithinToleranceRate;
+        bool durationPassed = reactiveHeldOutDurationMatchupPassRate >= reactiveRequiredWithinToleranceRate;
+        currentStatus = $"Reactive validation {(marginPassed && durationPassed ? "PASS" : "NOT MET")}: margin={reactiveHeldOutMarginMatchupPassRate:P1} across {reactiveHeldOutUniqueMarginMatchups} matchups; duration={reactiveHeldOutDurationMatchupPassRate:P1} across {reactiveHeldOutUniqueDurationMatchups} matchups; R² diagnostic={reactiveHealthMarginRSquared:F3}.";
+        isRunning = false;
+        Debug.Log("[BalanceSim] " + currentStatus);
     }
 
     [ContextMenu("Run Controlled Movement-Speed Sweep (Play Mode)")]
@@ -765,12 +957,10 @@ public class BalanceSimulationRunner : MonoBehaviour
 
         if (runReactiveOutcomeTrials)
         {
-            List<ScriptableStats> reactiveRoster = reactiveIncludeSyntheticProfiles
-                ? testPool
-                : GatherAllRosterUnits();
+            List<ScriptableStats> reactiveRoster = GatherAllRosterUnits();
             List<ReactivePairing> pairings = BuildReactivePairings(reactiveRoster);
             reactiveTrialResults.Clear();
-            int reactiveOrientationCount = reactiveTestBothOrientations ? 2 : 1;
+            const int reactiveOrientationCount = 1;
             int reactiveTotal = pairings.Count * Mathf.Max(1, reactiveTrialsPerPair) * reactiveOrientationCount;
             int reactiveCompleted = 0;
             foreach (ReactivePairing pairing in pairings)
@@ -789,12 +979,23 @@ public class BalanceSimulationRunner : MonoBehaviour
                 }
             }
             RankReactiveTrials();
+            LogReactiveDurationRepeatability();
             reactiveHealthMarginRSquared = CalculateReactiveHealthMarginRSquared();
+            CalculateReactiveHeldOutAccuracy();
         }
         else
         {
             reactiveTrialResults.Clear();
             reactiveHealthMarginRSquared = -999f;
+            reactiveHeldOutMarginWithinToleranceRate = -1f;
+            reactiveHeldOutDurationWithinToleranceRate = -1f;
+            reactiveHeldOutValidMarginCount = 0;
+            reactiveHeldOutValidDurationCount = 0;
+            reactiveHeldOutWinnerAccuracyRate = -1f;
+            reactiveHeldOutUniqueMarginMatchups = 0;
+            reactiveHeldOutUniqueDurationMatchups = 0;
+            reactiveHeldOutMarginMatchupPassRate = -1f;
+            reactiveHeldOutDurationMatchupPassRate = -1f;
         }
 
         Time.timeScale = _originalTimeScale;
@@ -856,7 +1057,10 @@ public class BalanceSimulationRunner : MonoBehaviour
 
         CalculateHeldOutValidationRSquared();
         if (autoUpdateScriptableStats) UpdateAllScriptableStatsAndClans();
-        currentStatus = $"Done in {realTimeElapsedSeconds:F1}s real time! Accuracy target R²>{AccuracyTargetRSquared:F2}. Reactive 1v1={reactiveHealthMarginRSquared:F3}; Proactive held-out={groundValidationRSquared:F3} (synthetic holdout {groundSyntheticHoldoutRSquared:F3}); Passive held-out={stallValidationRSquared:F3} (synthetic holdout {stallSyntheticHoldoutRSquared:F3}).";
+        bool reactiveMarginGatePassed = reactiveHeldOutMarginMatchupPassRate >= reactiveRequiredWithinToleranceRate;
+        bool reactiveDurationGatePassed = reactiveHeldOutDurationMatchupPassRate >= reactiveRequiredWithinToleranceRate;
+        string reactiveGateStatus = reactiveMarginGatePassed && reactiveDurationGatePassed ? "PASS" : "NOT MET";
+        currentStatus = $"Done in {realTimeElapsedSeconds:F1}s. Reactive held-out matchup gate {reactiveGateStatus}: margin={reactiveHeldOutMarginMatchupPassRate:P1} ({reactiveHeldOutUniqueMarginMatchups} matchups), duration={reactiveHeldOutDurationMatchupPassRate:P1} ({reactiveHeldOutUniqueDurationMatchups} matchups); trial-level rates: margin={reactiveHeldOutMarginWithinToleranceRate:P1}, duration={reactiveHeldOutDurationWithinToleranceRate:P1}; R² diagnostic={reactiveHealthMarginRSquared:F3}. Proactive R²={groundValidationRSquared:F3}; Passive R²={stallValidationRSquared:F3}.";
         Debug.Log($"<b>[BalanceSim] {currentStatus}</b>");
         isRunning = false;
     }
@@ -869,6 +1073,8 @@ public class BalanceSimulationRunner : MonoBehaviour
             for (int i = 0; i < roster.Count; i++)
             {
                 if (roster[i] == null) continue;
+                if (reactiveIncludeSelfMirrors)
+                    pairings.Add(new ReactivePairing { teamA = roster[i], teamB = roster[i] });
                 for (int j = i + 1; j < roster.Count; j++)
                 {
                     if (roster[j] == null || roster[i] == roster[j]) continue;
@@ -879,10 +1085,40 @@ public class BalanceSimulationRunner : MonoBehaviour
         else if (reactiveSelectedPairs != null)
         {
             foreach (ReactivePairing pairing in reactiveSelectedPairs)
-                if (pairing != null && pairing.teamA != null && pairing.teamB != null && pairing.teamA != pairing.teamB)
+                if (pairing != null && pairing.teamA != null && pairing.teamB != null &&
+                    (pairing.teamA != pairing.teamB || reactiveIncludeSelfMirrors))
                     pairings.Add(pairing);
         }
+        int holdoutStride = Mathf.Max(3, reactiveHoldoutStride);
+        for (int i = 0; i < pairings.Count; i++)
+            pairings[i].isHeldOut = IsReactivePairHeldOut(pairings[i], holdoutStride);
+        if (pairings.Count > 0)
+        {
+            bool hasHoldout = false;
+            bool hasDevelopment = false;
+            foreach (ReactivePairing pairing in pairings)
+            {
+                hasHoldout |= pairing.isHeldOut;
+                hasDevelopment |= !pairing.isHeldOut;
+            }
+            if (!hasHoldout) pairings[pairings.Count - 1].isHeldOut = true;
+            else if (!hasDevelopment && pairings.Count > 1) pairings[pairings.Count - 1].isHeldOut = false;
+        }
         return pairings;
+    }
+
+    static bool IsReactivePairHeldOut(ReactivePairing pairing, int stride)
+    {
+        string a = GetAssetPathForCsv(pairing.teamA);
+        string b = GetAssetPathForCsv(pairing.teamB);
+        if (string.CompareOrdinal(a, b) > 0) { string swap = a; a = b; b = swap; }
+        unchecked
+        {
+            uint hash = 2166136261;
+            string key = a + "|" + b;
+            for (int i = 0; i < key.Length; i++) hash = (hash ^ key[i]) * 16777619;
+            return hash % (uint)Mathf.Max(3, stride) == 0;
+        }
     }
 
     IEnumerator RunReactivePairTrial(ReactivePairing pairing, int repeat, int orientation, System.Action<ReactiveTrialResult> onComplete)
@@ -902,10 +1138,23 @@ public class BalanceSimulationRunner : MonoBehaviour
         {
             teamAName = pairing.teamA.name,
             teamBName = pairing.teamB.name,
+            teamAAsset = pairing.teamA,
+            teamBAsset = pairing.teamB,
+            caseId = BuildReactiveCaseId(pairing.teamA, pairing.teamB, repeat, orientation),
             repeat = repeat,
             orientation = orientation,
+            startingSeparation = reactiveStartingSeparation,
+            trialTimeLimitSeconds = reactiveTrialDurationSeconds,
+            simulationTimeScale = Time.timeScale,
+            fixedDeltaTime = Time.fixedDeltaTime,
+            isHeldOut = pairing.isHeldOut,
             outcome = "Invalid"
         };
+        int seedRepeat = reactiveRepeatSameSeedForDeterminism ? 1 : repeat;
+        result.randomSeed = pairing.hasRandomSeedOverride
+            ? pairing.randomSeedOverride : CalculateReactiveRandomSeed(pairing, seedRepeat, orientation);
+        UnityEngine.Random.State previousRandomState = UnityEngine.Random.state;
+        UnityEngine.Random.InitState(result.randomSeed);
 
         GameObject teamAGO = teamASpawner.SpawnCPU(pairing.teamA);
         GameObject teamBGO = teamBSpawner.SpawnCPU(pairing.teamB);
@@ -914,6 +1163,8 @@ public class BalanceSimulationRunner : MonoBehaviour
             if (teamAGO != null) _activeSpawnedObjects.Add(teamAGO);
             if (teamBGO != null) _activeSpawnedObjects.Add(teamBGO);
             CleanupTrialObjects();
+            UnityEngine.Random.state = previousRandomState;
+            result.invalidReason = "Spawn failed";
             onComplete?.Invoke(result);
             yield break;
         }
@@ -922,12 +1173,21 @@ public class BalanceSimulationRunner : MonoBehaviour
         _activeSpawnedObjects.Add(teamBGO);
         teamAGO.transform.position = new Vector3(teamAX, teamASpawner.transform.position.y, teamASpawner.transform.position.z);
         teamBGO.transform.position = new Vector3(teamBX, teamBSpawner.transform.position.y, teamBSpawner.transform.position.z);
+        if (pairing.hasFixedStartPositions)
+        {
+            teamAGO.transform.position = pairing.teamAStartPosition;
+            teamBGO.transform.position = pairing.teamBStartPosition;
+        }
+        result.teamAStartPosition = teamAGO.transform.position;
+        result.teamBStartPosition = teamBGO.transform.position;
         Physics2D.SyncTransforms();
         Stats teamAStats = teamAGO.GetComponent<Stats>();
         Stats teamBStats = teamBGO.GetComponent<Stats>();
         if (teamAStats == null || teamBStats == null)
         {
             CleanupTrialObjects();
+            UnityEngine.Random.state = previousRandomState;
+            result.invalidReason = "Spawned character has no Stats component";
             onComplete?.Invoke(result);
             yield break;
         }
@@ -936,49 +1196,552 @@ public class BalanceSimulationRunner : MonoBehaviour
         result.teamBInitialHp = Mathf.Max(0f, teamBStats._CurrentHealth);
         var aiProfiles = new List<ExpectedOutcomeCalculator.CombatProfile>
         {
-            ExpectedOutcomeCalculator.BuildCandidateProfile(pairing.teamA)
+            ExpectedOutcomeCalculator.BuildCandidateProfile(pairing.teamA, startingX: teamAGO.transform.position.x)
         };
         var playerProfiles = new List<ExpectedOutcomeCalculator.CombatProfile>
         {
-            ExpectedOutcomeCalculator.BuildCandidateProfile(pairing.teamB)
+            ExpectedOutcomeCalculator.BuildCandidateProfile(pairing.teamB, startingX: teamBGO.transform.position.x)
         };
-        result.predictedHealthMargin = ExpectedOutcomeCalculator.EvaluateProfiles(aiProfiles, playerProfiles);
+        ExpectedOutcomeCalculator.DetailedForecast forecast = ExpectedOutcomeCalculator.EvaluatePositionedDuelDetailed(
+            aiProfiles[0], playerProfiles[0], timeLimitSeconds: reactiveTrialDurationSeconds);
+        result.predictedHealthMargin = forecast.signedHealthMargin;
+        result.predictedDurationSeconds = forecast.predictedBattleDurationSeconds;
+        result.predictedFirstPostKnockbackHitDelaySeconds = forecast.predictedFirstPostKnockbackHitDelaySeconds;
+        result.predictedEngagementReentryDelaySeconds = forecast.predictedEngagementReentryDelaySeconds;
+        result.predictedHitCount = forecast.predictedHitCount;
+        result.predictedKnockbackCount = forecast.predictedKnockbackCount;
+        result.predictedEventTrace = forecast.eventTrace ?? new List<ExpectedOutcomeCalculator.DuelEventTrace>();
 
-        yield return new WaitForSeconds(Mathf.Max(0.11f, reactiveStartupGraceSeconds));
-        float elapsed = 0f;
+        CpuStateManager teamACpu = teamAGO.GetComponent<CpuStateManager>();
+        CpuStateManager teamBCpu = teamBGO.GetComponent<CpuStateManager>();
+        float trialStartTime = Time.time;
+        float firstAttackStateTime = float.NaN;
+        float teamAAttackStateTime = float.NaN;
+        float teamBAttackStateTime = float.NaN;
+        float firstDamageTime = float.NaN;
+        float actualFirstKnockbackTime = float.NaN;
+        float actualFirstPostKnockbackHitTime = float.NaN;
+        float actualFirstEngagementReentryTime = float.NaN;
+        float teamAKnockbackStartTime = float.NaN;
+        float teamBKnockbackStartTime = float.NaN;
+        float teamAKnockbackStartX = float.NaN;
+        float teamBKnockbackStartX = float.NaN;
+        CpuStateManager.State teamAPreviousState = teamACpu != null ? teamACpu.CurrentState : CpuStateManager.State.Move;
+        CpuStateManager.State teamBPreviousState = teamBCpu != null ? teamBCpu.CurrentState : CpuStateManager.State.Move;
+        var pendingObservedHitSnapshots = new List<PendingObservedHitSnapshot>();
+        var projectileLaunchTimes = new Dictionary<string, Queue<float>>();
+        float lastAHealth = teamAStats._CurrentHealth;
+        float lastBHealth = teamBStats._CurrentHealth;
+        System.Action<CpuStateManager.State> onAState = state =>
+        {
+            if (state == CpuStateManager.State.CombatAction)
+            {
+                if (float.IsNaN(teamAAttackStateTime)) teamAAttackStateTime = Time.time;
+                if (float.IsNaN(firstAttackStateTime)) firstAttackStateTime = Time.time;
+                Stats target = teamACpu != null ? teamACpu._ActionTarget : teamBStats;
+                result.observedEventTrace.Add(CreateObservedDuelEvent(
+                    teamAStats, target, teamAStats, Time.time, trialStartTime, firstAttackStateTime,
+                    "ActionStart", teamACpu != null ? teamACpu._CurrentAction : null));
+            }
+            else if (state == CpuStateManager.State.KnockBack)
+            {
+                bool isDeathKnockback = teamAStats._IsDead || teamAStats._CurrentHealth <= 0f;
+                if (!isDeathKnockback)
+                {
+                    teamAKnockbackStartTime = Time.time;
+                    teamAKnockbackStartX = teamAStats.transform.position.x;
+                    if (float.IsNaN(actualFirstKnockbackTime)) actualFirstKnockbackTime = Time.time;
+                }
+                result.observedEventTrace.Add(CreateObservedDuelEvent(
+                    teamAStats, teamBStats, teamAStats, Time.time, trialStartTime, firstAttackStateTime,
+                    isDeathKnockback ? "DeathKnockbackStart" : "KnockbackStart"));
+            }
+            else if (state == CpuStateManager.State.Move && teamAPreviousState == CpuStateManager.State.KnockBack)
+            {
+                var trace = CreateObservedDuelEvent(
+                    teamAStats, teamBStats, teamAStats, Time.time, trialStartTime, firstAttackStateTime, "KnockbackEnd");
+                trace.knockbackDurationSeconds = Time.time - teamAKnockbackStartTime;
+                trace.knockbackSlideDistance = Mathf.Abs(teamAStats.transform.position.x - teamAKnockbackStartX);
+                result.observedEventTrace.Add(trace);
+            }
+            teamAPreviousState = state;
+        };
+        System.Action<CpuStateManager.State> onBState = state =>
+        {
+            if (state == CpuStateManager.State.CombatAction)
+            {
+                if (float.IsNaN(teamBAttackStateTime)) teamBAttackStateTime = Time.time;
+                if (float.IsNaN(firstAttackStateTime)) firstAttackStateTime = Time.time;
+                Stats target = teamBCpu != null ? teamBCpu._ActionTarget : teamAStats;
+                result.observedEventTrace.Add(CreateObservedDuelEvent(
+                    teamBStats, target, teamAStats, Time.time, trialStartTime, firstAttackStateTime,
+                    "ActionStart", teamBCpu != null ? teamBCpu._CurrentAction : null));
+            }
+            else if (state == CpuStateManager.State.KnockBack)
+            {
+                bool isDeathKnockback = teamBStats._IsDead || teamBStats._CurrentHealth <= 0f;
+                if (!isDeathKnockback)
+                {
+                    teamBKnockbackStartTime = Time.time;
+                    teamBKnockbackStartX = teamBStats.transform.position.x;
+                    if (float.IsNaN(actualFirstKnockbackTime)) actualFirstKnockbackTime = Time.time;
+                }
+                result.observedEventTrace.Add(CreateObservedDuelEvent(
+                    teamBStats, teamAStats, teamAStats, Time.time, trialStartTime, firstAttackStateTime,
+                    isDeathKnockback ? "DeathKnockbackStart" : "KnockbackStart"));
+            }
+            else if (state == CpuStateManager.State.Move && teamBPreviousState == CpuStateManager.State.KnockBack)
+            {
+                var trace = CreateObservedDuelEvent(
+                    teamBStats, teamAStats, teamAStats, Time.time, trialStartTime, firstAttackStateTime, "KnockbackEnd");
+                trace.knockbackDurationSeconds = Time.time - teamBKnockbackStartTime;
+                trace.knockbackSlideDistance = Mathf.Abs(teamBStats.transform.position.x - teamBKnockbackStartX);
+                result.observedEventTrace.Add(trace);
+            }
+            teamBPreviousState = state;
+        };
+        if (teamACpu != null) teamACpu.OnCPUStateChange += onAState;
+        if (teamBCpu != null) teamBCpu.OnCPUStateChange += onBState;
+        System.Action<Stats, Stats> onHitApplied = (attacker, target) =>
+        {
+            if (attacker == teamAStats) result.teamAHitsLanded++;
+            else if (attacker == teamBStats) result.teamBHitsLanded++;
+            if (float.IsNaN(actualFirstKnockbackTime) == false && float.IsNaN(actualFirstPostKnockbackHitTime) &&
+                target != null && target._CurrentHealth > 0f)
+                actualFirstPostKnockbackHitTime = Time.time;
+
+            CpuStateManager attackerCpu = attacker != null ? attacker.GetComponent<CpuStateManager>() : null;
+            CombatAction action = attackerCpu != null ? attackerCpu._CurrentAction : null;
+            var trace = CreateObservedDuelEvent(
+                attacker, target, teamAStats, Time.time, trialStartTime, firstAttackStateTime, "DamageImpact", action);
+            result.observedEventTrace.Add(trace);
+            if (target != null) pendingObservedHitSnapshots.Add(new PendingObservedHitSnapshot { trace = trace, target = target });
+        };
+        System.Action<Stats, CombatAction, Stats> onProjectileLaunched = (attacker, action, target) =>
+        {
+            string key = BuildProjectileTraceKey(attacker, action, target);
+            if (!projectileLaunchTimes.TryGetValue(key, out Queue<float> launches))
+            {
+                launches = new Queue<float>();
+                projectileLaunchTimes.Add(key, launches);
+            }
+            launches.Enqueue(Time.time);
+            result.observedEventTrace.Add(CreateObservedDuelEvent(
+                attacker, target, teamAStats, Time.time, trialStartTime, firstAttackStateTime, "ProjectileLaunch", action));
+        };
+        System.Action<Stats, CombatAction, Stats> onProjectileImpacted = (attacker, action, target) =>
+        {
+            var trace = CreateObservedDuelEvent(
+                attacker, target, teamAStats, Time.time, trialStartTime, firstAttackStateTime, "ProjectileImpact", action);
+            string key = BuildProjectileTraceKey(attacker, action, target);
+            if (projectileLaunchTimes.TryGetValue(key, out Queue<float> launches) && launches.Count > 0)
+                trace.projectileTravelSeconds = Time.time - launches.Dequeue();
+            result.observedEventTrace.Add(trace);
+        };
+        System.Action<Stats, string, float, float, float, bool, bool> onTimingDiagnostic =
+            (actor, eventType, stateElapsedSeconds, normalizedTime, cooldownRemaining, inTransition, hitboxFoundTarget) =>
+            {
+                if (float.IsNaN(firstAttackStateTime)) firstAttackStateTime = Time.time;
+                CpuStateManager cpu = actor != null ? actor.GetComponent<CpuStateManager>() : null;
+                Stats target = cpu != null && cpu._ActionTarget != null
+                    ? cpu._ActionTarget
+                    : actor == teamAStats ? teamBStats : teamAStats;
+                var trace = CreateObservedDuelEvent(
+                    actor, target, teamAStats, Time.time, trialStartTime, firstAttackStateTime,
+                    eventType, cpu != null ? cpu._CurrentAction : null);
+                trace.observedActionStateElapsedSeconds = stateElapsedSeconds;
+                trace.animatorNormalizedTime = normalizedTime;
+                trace.cooldownRemainingSeconds = cooldownRemaining;
+                trace.animatorInTransition = inTransition;
+                trace.hitboxFoundTarget = hitboxFoundTarget;
+                result.observedEventTrace.Add(trace);
+            };
+        System.Action<Stats, int> onCooldownReady = (actor, actionIndex) =>
+        {
+            if (actor == null || actionIndex < 0 || actionIndex >= actor._CombatActions.Count) return;
+            CombatAction action = actor._CombatActions[actionIndex];
+            Stats target = actor == teamAStats ? teamBStats : teamAStats;
+            var trace = CreateObservedDuelEvent(
+                actor, target, teamAStats, Time.time, trialStartTime, firstAttackStateTime,
+                "CooldownReady", action);
+            trace.cooldownRemainingSeconds = actionIndex < actor._ActionCooldownTimers.Count
+                ? Mathf.Max(0f, actor._ActionCooldownTimers[actionIndex])
+                : float.NaN;
+            result.observedEventTrace.Add(trace);
+        };
+        if (teamACpu != null) teamACpu.OnCombatTimingDiagnostic += onTimingDiagnostic;
+        if (teamBCpu != null) teamBCpu.OnCombatTimingDiagnostic += onTimingDiagnostic;
+        teamAStats.OnActionCooldownReady += onCooldownReady;
+        teamBStats.OnActionCooldownReady += onCooldownReady;
+        CombatHitResolutionQueue.HitApplied += onHitApplied;
+        CombatLogic.ProjectileLaunched += onProjectileLaunched;
+        CombatLogic.ProjectileImpacted += onProjectileImpacted;
         bool ended = false;
-        while (elapsed < reactiveTrialDurationSeconds)
+        float resolutionTime = float.NaN;
+        float teamADeathTime = float.NaN;
+        float teamBDeathTime = float.NaN;
+        while (Time.time - trialStartTime < reactiveTrialDurationSeconds)
         {
             yield return new WaitForFixedUpdate();
-            elapsed += Time.fixedDeltaTime;
+            foreach (PendingObservedHitSnapshot snapshot in pendingObservedHitSnapshots)
+            {
+                if (snapshot.trace == null || snapshot.target == null) continue;
+                snapshot.trace.targetHpAfter = snapshot.target._CurrentHealth;
+                snapshot.trace.targetKnockbackMeterAfter = snapshot.target._KnockBackHealth;
+            }
+            pendingObservedHitSnapshots.Clear();
+
+            if (!float.IsNaN(actualFirstKnockbackTime) && float.IsNaN(actualFirstEngagementReentryTime) &&
+                teamAStats != null && teamBStats != null &&
+                Mathf.Abs(teamAStats.transform.position.x - teamBStats.transform.position.x) <=
+                Mathf.Max(teamAStats._EngagementDetectionRange, teamBStats._EngagementDetectionRange))
+            {
+                actualFirstEngagementReentryTime = Time.time;
+                var trace = CreateObservedDuelEvent(
+                    teamAStats, teamBStats, teamAStats, Time.time, trialStartTime, firstAttackStateTime, "EngagementReentry");
+                trace.actorSide = "Either";
+                result.observedEventTrace.Add(trace);
+            }
+            if (!float.IsNaN(firstAttackStateTime) && float.IsNaN(firstDamageTime) &&
+                ((teamAStats != null && teamAStats._CurrentHealth < lastAHealth) ||
+                 (teamBStats != null && teamBStats._CurrentHealth < lastBHealth)))
+                firstDamageTime = Time.time;
+            lastAHealth = teamAStats != null ? teamAStats._CurrentHealth : 0f;
+            lastBHealth = teamBStats != null ? teamBStats._CurrentHealth : 0f;
             bool aDead = teamAGO == null || teamAStats == null || teamAStats._IsDead || teamAStats._CurrentHealth <= 0f;
             bool bDead = teamBGO == null || teamBStats == null || teamBStats._IsDead || teamBStats._CurrentHealth <= 0f;
+            if (aDead && float.IsNaN(teamADeathTime)) teamADeathTime = Time.time;
+            if (bDead && float.IsNaN(teamBDeathTime)) teamBDeathTime = Time.time;
             if (aDead || bDead)
             {
                 result.outcome = aDead && bDead ? "Draw" : aDead ? "TeamB" : "TeamA";
                 ended = true;
+                resolutionTime = Time.time;
                 break;
             }
         }
 
-        result.durationSeconds = elapsed;
+        if (teamACpu != null) teamACpu.OnCPUStateChange -= onAState;
+        if (teamBCpu != null) teamBCpu.OnCPUStateChange -= onBState;
+        if (teamACpu != null) teamACpu.OnCombatTimingDiagnostic -= onTimingDiagnostic;
+        if (teamBCpu != null) teamBCpu.OnCombatTimingDiagnostic -= onTimingDiagnostic;
+        teamAStats.OnActionCooldownReady -= onCooldownReady;
+        teamBStats.OnActionCooldownReady -= onCooldownReady;
+        CombatHitResolutionQueue.HitApplied -= onHitApplied;
+        CombatLogic.ProjectileLaunched -= onProjectileLaunched;
+        CombatLogic.ProjectileImpacted -= onProjectileImpacted;
+        foreach (PendingObservedHitSnapshot snapshot in pendingObservedHitSnapshots)
+        {
+            if (snapshot.trace == null || snapshot.target == null) continue;
+            snapshot.trace.targetHpAfter = snapshot.target._CurrentHealth;
+            snapshot.trace.targetKnockbackMeterAfter = snapshot.target._KnockBackHealth;
+        }
+
+        result.secondsToFirstAttackState = float.IsNaN(firstAttackStateTime) ? -1f : firstAttackStateTime - trialStartTime;
+        result.teamASecondsToAttackState = float.IsNaN(teamAAttackStateTime) ? -1f : teamAAttackStateTime - trialStartTime;
+        result.teamBSecondsToAttackState = float.IsNaN(teamBAttackStateTime) ? -1f : teamBAttackStateTime - trialStartTime;
+        result.secondsFromFirstAttackToDamage = float.IsNaN(firstAttackStateTime) || float.IsNaN(firstDamageTime)
+            ? -1f : firstDamageTime - firstAttackStateTime;
+        result.secondsFromFirstAttackToResolution = float.IsNaN(firstAttackStateTime) || float.IsNaN(resolutionTime)
+            ? -1f : resolutionTime - firstAttackStateTime;
+        result.observedFirstPostKnockbackHitDelaySeconds = !float.IsNaN(actualFirstKnockbackTime) &&
+            !float.IsNaN(actualFirstPostKnockbackHitTime)
+            ? actualFirstPostKnockbackHitTime - actualFirstKnockbackTime
+            : float.PositiveInfinity;
+        result.observedEngagementReentryDelaySeconds = !float.IsNaN(actualFirstKnockbackTime) &&
+            !float.IsNaN(actualFirstEngagementReentryTime)
+            ? actualFirstEngagementReentryTime - actualFirstKnockbackTime
+            : float.PositiveInfinity;
+        result.teamADeathSecondsFromFirstAttack = float.IsNaN(firstAttackStateTime) || float.IsNaN(teamADeathTime)
+            ? -1f : teamADeathTime - firstAttackStateTime;
+        result.teamBDeathSecondsFromFirstAttack = float.IsNaN(firstAttackStateTime) || float.IsNaN(teamBDeathTime)
+            ? -1f : teamBDeathTime - firstAttackStateTime;
+        result.durationSeconds = result.secondsFromFirstAttackToResolution;
         result.teamARemainingHp = teamAGO != null && teamAStats != null ? Mathf.Max(0f, teamAStats._CurrentHealth) : 0f;
         result.teamBRemainingHp = teamBGO != null && teamBStats != null ? Mathf.Max(0f, teamBStats._CurrentHealth) : 0f;
         result.validForAccuracy = ended;
+        result.validForDuration = ended && !float.IsNaN(firstAttackStateTime) && !float.IsNaN(result.predictedDurationSeconds);
         if (ended)
         {
             result.actualHealthMargin = ExpectedOutcomeCalculator.CalculateSignedRemainingHealthMargin(
                 result.teamAInitialHp, result.teamBInitialHp,
                 result.teamARemainingHp, result.teamBRemainingHp);
             result.absolutePredictionError = Mathf.Abs(result.predictedHealthMargin - result.actualHealthMargin);
+            result.marginWithinTolerance = result.absolutePredictionError <= reactiveMarginTolerance;
+            result.predictedWinnerCorrect = (result.predictedHealthMargin > 0.0001f && result.actualHealthMargin > 0.0001f) ||
+                (result.predictedHealthMargin < -0.0001f && result.actualHealthMargin < -0.0001f) ||
+                (Mathf.Abs(result.predictedHealthMargin) <= 0.0001f && Mathf.Abs(result.actualHealthMargin) <= 0.0001f);
+            result.signOrWinnerMismatch = !result.predictedWinnerCorrect;
+            result.falseSafePrediction = result.predictedHealthMargin > 0.0001f
+                ? result.teamBRemainingHp <= 0f
+                : result.predictedHealthMargin < -0.0001f && result.teamARemainingHp <= 0f;
+            if (result.validForDuration)
+            {
+                float durationError = Mathf.Abs(result.predictedDurationSeconds - result.secondsFromFirstAttackToResolution);
+                result.durationPredictionErrorSeconds = durationError;
+                float allowedDurationError = Mathf.Max(reactiveDurationAbsoluteToleranceSeconds,
+                    Mathf.Abs(result.secondsFromFirstAttackToResolution) * reactiveDurationRelativeTolerance);
+                result.durationWithinTolerance = durationError <= allowedDurationError;
+            }
         }
         else
         {
             result.outcome = "Timeout";
+            result.invalidReason = float.IsNaN(firstAttackStateTime) ? "No attack state entered before timeout" : "Battle exceeded time limit";
         }
 
         CleanupTrialObjects();
+        UnityEngine.Random.state = previousRandomState;
         onComplete?.Invoke(result);
+    }
+
+    static string BuildReactiveCaseId(ScriptableStats teamA, ScriptableStats teamB, int repeat, int orientation)
+    {
+        return $"{GetAssetPathForCsv(teamA)}|{GetAssetPathForCsv(teamB)}|r{repeat}|o{orientation}";
+    }
+
+    static int CalculateReactiveRandomSeed(ReactivePairing pairing, int repeat, int orientation)
+    {
+        string key = BuildReactiveCaseId(pairing.teamA, pairing.teamB, repeat, orientation);
+        unchecked
+        {
+            uint hash = 2166136261;
+            for (int i = 0; i < key.Length; i++) hash = (hash ^ key[i]) * 16777619;
+            return (int)(hash & 0x7fffffff);
+        }
+    }
+
+    void LogReactiveDurationRepeatability()
+    {
+        if (reactiveTrialResults == null || reactiveTrialResults.Count == 0) return;
+
+        var groups = reactiveTrialResults
+            .Where(r => r != null && !r.isReplay && r.validForDuration)
+            .GroupBy(r => GetAssetPathForCsv(r.teamAAsset) + "|" + GetAssetPathForCsv(r.teamBAsset));
+        foreach (var group in groups)
+        {
+            List<ReactiveTrialResult> repeats = group.ToList();
+            if (repeats.Count < 2) continue;
+            List<float> durations = repeats.Select(r => r.secondsFromFirstAttackToResolution).ToList();
+            float mean = durations.Average();
+            float variance = durations.Sum(value => (value - mean) * (value - mean)) / durations.Count;
+            float standardDeviation = Mathf.Sqrt(variance);
+            float min = durations.Min();
+            float max = durations.Max();
+            int observedKnockbacks = repeats.Sum(r => r.observedEventTrace.Count(trace => trace.eventType == "KnockbackStart"));
+            bool noKnockbacks = observedKnockbacks == 0;
+            Debug.Log($"[BalanceSim Repeatability] {repeats[0].teamAName} vs {repeats[0].teamBName}: n={repeats.Count}, same seed={reactiveRepeatSameSeedForDeterminism}, actual duration mean={mean:0.000}s, SD={standardDeviation:0.000}s, range={min:0.000}–{max:0.000}s, predicted duration={repeats.Average(r => r.predictedDurationSeconds):0.000}s, observed knockbacks={observedKnockbacks}{(noKnockbacks ? " (no knockback)" : string.Empty)}");
+        }
+    }
+
+    static ExpectedOutcomeCalculator.DuelEventTrace CreateObservedDuelEvent(
+        Stats actor,
+        Stats target,
+        Stats teamA,
+        float eventTime,
+        float trialStartTime,
+        float firstAttackTime,
+        string eventType,
+        CombatAction action = null)
+    {
+        var trace = new ExpectedOutcomeCalculator.DuelEventTrace
+        {
+            timeFromTrialStartSeconds = eventTime - trialStartTime,
+            timeFromFirstAttackSeconds = float.IsNaN(firstAttackTime) ? float.NaN : eventTime - firstAttackTime,
+            eventType = eventType,
+            actorSide = actor == null ? string.Empty : actor == teamA ? "TeamA" : "TeamB",
+            targetSide = target == null ? string.Empty : target == teamA ? "TeamA" : "TeamB",
+            actorX = actor != null ? actor.transform.position.x : float.NaN,
+            targetX = target != null ? target.transform.position.x : float.NaN,
+            separation = actor != null && target != null
+                ? Mathf.Abs(actor.transform.position.x - target.transform.position.x)
+                : float.NaN,
+            engagementRange = actor != null ? actor._EngagementDetectionRange : float.NaN,
+            actorMoveSpeed = actor != null ? actor._MoveSpeed : float.NaN,
+            targetMoveSpeed = target != null ? target._MoveSpeed : float.NaN,
+            actorHpBefore = actor != null ? actor._CurrentHealth : float.NaN,
+            actorHpAfter = actor != null ? actor._CurrentHealth : float.NaN,
+            targetHpBefore = target != null ? target._CurrentHealth : float.NaN,
+            targetHpAfter = target != null ? target._CurrentHealth : float.NaN,
+            targetKnockbackMeterBefore = target != null ? target._KnockBackHealth : float.NaN,
+            targetKnockbackMeterAfter = target != null ? target._KnockBackHealth : float.NaN,
+            knockbackThreshold = target != null ? target._KnockBackMaxHealth : float.NaN,
+            knockbackDurationSeconds = target != null && target.scriptableStats != null
+                ? target.scriptableStats._CpuKnockBackDuration
+                : float.NaN,
+            attackHitRange = float.NaN,
+            attackStartupSeconds = actor != null ? actor._AnimationStartupTime / 1000f : float.NaN,
+            attackRecoverySeconds = actor != null
+                ? actor._AnimationRecoveryTime / 1000f + actor._ExtraEndlag
+                : float.NaN,
+            configuredCooldownSeconds = float.NaN,
+            cooldownBeforeSeconds = float.NaN,
+            cooldownAfterSeconds = float.NaN,
+            projectileTravelSeconds = float.NaN,
+            damage = float.NaN,
+            knockbackAmount = float.NaN,
+            knockbackSlideDistance = float.NaN
+        };
+
+        if (actor != null && action != null)
+        {
+            trace.actionName = action.actionName;
+            trace.attackHitRange = actor._HorizontalRange * action.rangePercent * (action.extendsForward ? 1.5f : 1f);
+            if (action.ScaleEffectsWithUsersStats)
+            {
+                trace.damage = action.healthChangePercent < 0f
+                    ? actor._AttackDamage * Mathf.Abs(action.healthChangePercent)
+                    : 0f;
+                trace.knockbackAmount = action.knockbackPercent > 0f
+                    ? actor._KnockBackDamage * action.knockbackPercent
+                    : 0f;
+            }
+            else
+            {
+                trace.damage = action.healthChangePercent < 0f ? Mathf.Abs(action.healthChangePercent) : 0f;
+                trace.knockbackAmount = Mathf.Max(0f, action.knockbackPercent);
+            }
+
+            CpuStateManager cpu = actor.GetComponent<CpuStateManager>();
+            int actionIndex = cpu != null ? cpu._CurrentActionIndex : -1;
+            trace.configuredCooldownSeconds = actor._ActionCooldown * action.castCooldown;
+            if (actionIndex >= 0 && actor._ActionCooldownTimers != null && actionIndex < actor._ActionCooldownTimers.Count)
+            {
+                trace.cooldownBeforeSeconds = actor._ActionCooldownTimers[actionIndex];
+                trace.cooldownAfterSeconds = actor._ActionCooldownTimers[actionIndex];
+            }
+        }
+        else
+        {
+            trace.actionName = string.Empty;
+        }
+
+        return trace;
+    }
+
+    static string BuildProjectileTraceKey(Stats attacker, CombatAction action, Stats target)
+    {
+        return (attacker != null ? attacker.GetInstanceID().ToString() : "none") + "|" +
+               (action != null ? action.actionName : string.Empty) + "|" +
+               (target != null ? target.GetInstanceID().ToString() : "none");
+    }
+
+    public void ReplayFlaggedReactiveTrial(int resultIndex)
+    {
+        if (!Application.isPlaying || resultIndex < 0 || resultIndex >= reactiveTrialResults.Count) return;
+        ReactiveTrialResult source = reactiveTrialResults[resultIndex];
+        if (source == null || !source.flaggedForInspection || source.teamAAsset == null || source.teamBAsset == null) return;
+        StartCoroutine(ReplayReactiveTrialRoutine(source));
+    }
+
+    public void LoadSavedReactiveReplayCases()
+    {
+#if UNITY_EDITOR
+        string fileName = string.IsNullOrWhiteSpace(reactiveReplayManifestFileName)
+            ? "ReactiveValidationReplayCases.json" : reactiveReplayManifestFileName;
+        if (!fileName.EndsWith(".json")) fileName += ".json";
+        string path = Path.Combine(Application.dataPath, fileName);
+        if (!File.Exists(path))
+        {
+            Debug.LogWarning("[BalanceSim] No reactive replay manifest found at " + path);
+            return;
+        }
+        ReactiveReplayCaseCollection collection = JsonUtility.FromJson<ReactiveReplayCaseCollection>(File.ReadAllText(path));
+        if (collection == null || collection.cases == null) return;
+        Dictionary<string, string> existingNotes = new Dictionary<string, string>();
+        foreach (ReactiveTrialResult existing in reactiveTrialResults)
+        {
+            if (existing == null || !existing.flaggedForInspection || string.IsNullOrEmpty(existing.caseId)) continue;
+            if (!existingNotes.ContainsKey(existing.caseId) && !string.IsNullOrEmpty(existing.inspectionNotes))
+                existingNotes.Add(existing.caseId, existing.inspectionNotes);
+        }
+        reactiveTrialResults.RemoveAll(existing => existing != null && existing.flaggedForInspection);
+        foreach (ReactiveReplayCaseData data in collection.cases)
+        {
+            ScriptableStats teamA = AssetDatabase.LoadAssetAtPath<ScriptableStats>(data.teamAAssetPath);
+            ScriptableStats teamB = AssetDatabase.LoadAssetAtPath<ScriptableStats>(data.teamBAssetPath);
+            if (teamA == null || teamB == null) continue;
+            reactiveTrialResults.Add(new ReactiveTrialResult
+            {
+                caseId = data.caseId,
+                teamAName = teamA.name,
+                teamBName = teamB.name,
+                teamAAsset = teamA,
+                teamBAsset = teamB,
+                repeat = data.repeat,
+                orientation = data.orientation,
+                isHeldOut = data.isHeldOut,
+                holdoutUsedForDebugging = data.holdoutUsedForDebugging,
+                startingSeparation = data.startingSeparation,
+                trialTimeLimitSeconds = data.trialTimeLimitSeconds,
+                simulationTimeScale = data.simulationTimeScale,
+                fixedDeltaTime = data.fixedDeltaTime,
+                teamAStartPosition = data.teamAStartPosition,
+                teamBStartPosition = data.teamBStartPosition,
+                predictedHealthMargin = data.predictedHealthMargin,
+                actualHealthMargin = data.actualHealthMargin,
+                predictedDurationSeconds = data.predictedDurationSeconds,
+                predictedFirstPostKnockbackHitDelaySeconds = data.predictedFirstPostKnockbackHitDelaySeconds,
+                observedFirstPostKnockbackHitDelaySeconds = data.observedFirstPostKnockbackHitDelaySeconds,
+                predictedEngagementReentryDelaySeconds = data.predictedEngagementReentryDelaySeconds,
+                observedEngagementReentryDelaySeconds = data.observedEngagementReentryDelaySeconds,
+                predictedHitCount = data.predictedHitCount,
+                predictedKnockbackCount = data.predictedKnockbackCount,
+                durationSeconds = data.durationSeconds,
+                teamAInitialHp = data.teamAInitialHp,
+                teamBInitialHp = data.teamBInitialHp,
+                teamARemainingHp = data.teamARemainingHp,
+                teamBRemainingHp = data.teamBRemainingHp,
+                teamAHitsLanded = data.teamAHitsLanded,
+                teamBHitsLanded = data.teamBHitsLanded,
+                outcome = data.outcome,
+                validForAccuracy = data.hasObservedOutcome,
+                validForDuration = data.hasObservedOutcome,
+                randomSeed = data.randomSeed,
+                inspectionNotes = existingNotes.TryGetValue(data.caseId, out string note) ? note : data.inspectionNotes,
+                flaggedForInspection = true,
+                invalidReason = data.hasObservedOutcome ? string.Empty : "Replay manifest has no saved outcome data; run and export this case first"
+            });
+        }
+#endif
+    }
+
+    IEnumerator ReplayReactiveTrialRoutine(ReactiveTrialResult source)
+    {
+        ReactivePairing pairing = new ReactivePairing
+        {
+            teamA = source.teamAAsset,
+            teamB = source.teamBAsset,
+            isHeldOut = source.isHeldOut,
+            hasRandomSeedOverride = true,
+            randomSeedOverride = source.randomSeed,
+            hasFixedStartPositions = true,
+            teamAStartPosition = source.teamAStartPosition,
+            teamBStartPosition = source.teamBStartPosition
+        };
+        float oldSeparation = reactiveStartingSeparation;
+        float oldDuration = reactiveTrialDurationSeconds;
+        float oldTimeScale = Time.timeScale;
+        float oldFixedDeltaTime = Time.fixedDeltaTime;
+        reactiveStartingSeparation = source.startingSeparation;
+        reactiveTrialDurationSeconds = source.trialTimeLimitSeconds;
+        Time.timeScale = reactiveReplayTimeScale;
+        if (source.fixedDeltaTime > 0f) Time.fixedDeltaTime = source.fixedDeltaTime;
+        ReactiveTrialResult replay = null;
+        yield return StartCoroutine(RunReactivePairTrial(pairing, source.repeat, source.orientation, result => replay = result));
+        reactiveStartingSeparation = oldSeparation;
+        reactiveTrialDurationSeconds = oldDuration;
+        Time.timeScale = oldTimeScale;
+        Time.fixedDeltaTime = oldFixedDeltaTime;
+        if (replay != null)
+        {
+            replay.isReplay = true;
+            replay.caseId = source.caseId + "|replay";
+            replay.holdoutUsedForDebugging = source.isHeldOut;
+            replay.flaggedForInspection = false;
+            reactiveTrialResults.Add(replay);
+            ExportDiagnosticCSV();
+        }
     }
 
     void RankReactiveTrials()
@@ -989,21 +1752,115 @@ public class BalanceSimulationRunner : MonoBehaviour
             result.accuracyRank = 0;
             result.flaggedForInspection = false;
             if (result.validForAccuracy) valid.Add(result);
+            if (!result.validForAccuracy || !result.validForDuration || result.signOrWinnerMismatch ||
+                !result.marginWithinTolerance || !result.durationWithinTolerance)
+                result.flaggedForInspection = true;
         }
         valid.Sort((a, b) => b.absolutePredictionError.CompareTo(a.absolutePredictionError));
         int flaggedCount = valid.Count == 0 ? 0 : Mathf.CeilToInt(valid.Count * 0.10f);
         for (int i = 0; i < valid.Count; i++)
         {
             valid[i].accuracyRank = i + 1;
-            valid[i].flaggedForInspection = i < flaggedCount;
+            if (i < flaggedCount) valid[i].flaggedForInspection = true;
         }
+    }
+
+    void CalculateReactiveHeldOutAccuracy()
+    {
+        int marginWithin = 0;
+        int durationWithin = 0;
+        int winnerCorrect = 0;
+        reactiveHeldOutValidMarginCount = 0;
+        reactiveHeldOutValidDurationCount = 0;
+        reactiveHeldOutFalseSafeCount = 0;
+        List<float> marginErrors = new List<float>();
+        List<float> durationErrors = new List<float>();
+        Dictionary<string, bool> marginPassByMatchup = new Dictionary<string, bool>();
+        Dictionary<string, bool> durationPassByMatchup = new Dictionary<string, bool>();
+        foreach (ReactiveTrialResult result in reactiveTrialResults)
+        {
+            if (result.isReplay || result.holdoutUsedForDebugging || !result.isHeldOut) continue;
+            string matchupKey = GetReactiveMatchupKey(result);
+            if (result.validForAccuracy)
+            {
+                reactiveHeldOutValidMarginCount++;
+                marginErrors.Add(result.absolutePredictionError);
+                if (result.marginWithinTolerance) marginWithin++;
+                if (result.predictedWinnerCorrect) winnerCorrect++;
+                if (result.falseSafePrediction) reactiveHeldOutFalseSafeCount++;
+                if (!marginPassByMatchup.ContainsKey(matchupKey)) marginPassByMatchup[matchupKey] = true;
+                marginPassByMatchup[matchupKey] &= result.marginWithinTolerance;
+            }
+            if (result.validForDuration)
+            {
+                reactiveHeldOutValidDurationCount++;
+                durationErrors.Add(result.durationPredictionErrorSeconds);
+                if (result.durationWithinTolerance) durationWithin++;
+                if (!durationPassByMatchup.ContainsKey(matchupKey)) durationPassByMatchup[matchupKey] = true;
+                durationPassByMatchup[matchupKey] &= result.durationWithinTolerance;
+            }
+        }
+        reactiveHeldOutMarginWithinToleranceRate = reactiveHeldOutValidMarginCount > 0
+            ? (float)marginWithin / reactiveHeldOutValidMarginCount : -1f;
+        reactiveHeldOutDurationWithinToleranceRate = reactiveHeldOutValidDurationCount > 0
+            ? (float)durationWithin / reactiveHeldOutValidDurationCount : -1f;
+        reactiveHeldOutWinnerAccuracyRate = reactiveHeldOutValidMarginCount > 0
+            ? (float)winnerCorrect / reactiveHeldOutValidMarginCount : -1f;
+        marginErrors.Sort();
+        durationErrors.Sort();
+        reactiveHeldOutMarginMae = Mean(marginErrors);
+        reactiveHeldOutMarginRmse = RootMeanSquare(marginErrors);
+        reactiveHeldOutMarginP95 = Percentile95(marginErrors);
+        reactiveHeldOutMarginWorst = marginErrors.Count > 0 ? marginErrors[marginErrors.Count - 1] : 0f;
+        reactiveHeldOutDurationMaeSeconds = Mean(durationErrors);
+        reactiveHeldOutDurationP95Seconds = Percentile95(durationErrors);
+        reactiveHeldOutUniqueMarginMatchups = marginPassByMatchup.Count;
+        reactiveHeldOutUniqueDurationMatchups = durationPassByMatchup.Count;
+        reactiveHeldOutMarginMatchupPassRate = CalculatePassRate(marginPassByMatchup);
+        reactiveHeldOutDurationMatchupPassRate = CalculatePassRate(durationPassByMatchup);
+    }
+
+    static string GetReactiveMatchupKey(ReactiveTrialResult result)
+    {
+        return GetAssetPathForCsv(result.teamAAsset) + "|" + GetAssetPathForCsv(result.teamBAsset);
+    }
+
+    static float CalculatePassRate(Dictionary<string, bool> groupPasses)
+    {
+        if (groupPasses == null || groupPasses.Count == 0) return -1f;
+        int passed = 0;
+        foreach (bool pass in groupPasses.Values) if (pass) passed++;
+        return (float)passed / groupPasses.Count;
+    }
+
+    static float Mean(List<float> values)
+    {
+        if (values == null || values.Count == 0) return 0f;
+        float sum = 0f;
+        foreach (float value in values) sum += value;
+        return sum / values.Count;
+    }
+
+    static float RootMeanSquare(List<float> values)
+    {
+        if (values == null || values.Count == 0) return 0f;
+        float sumSquares = 0f;
+        foreach (float value in values) sumSquares += value * value;
+        return Mathf.Sqrt(sumSquares / values.Count);
+    }
+
+    static float Percentile95(List<float> sortedValues)
+    {
+        if (sortedValues == null || sortedValues.Count == 0) return 0f;
+        int index = Mathf.Clamp(Mathf.CeilToInt(sortedValues.Count * 0.95f) - 1, 0, sortedValues.Count - 1);
+        return sortedValues[index];
     }
 
     float CalculateReactiveHealthMarginRSquared()
     {
         List<ReactiveTrialResult> valid = new List<ReactiveTrialResult>();
         foreach (ReactiveTrialResult result in reactiveTrialResults)
-            if (result.validForAccuracy) valid.Add(result);
+            if (!result.isReplay && !result.holdoutUsedForDebugging && result.isHeldOut && result.validForAccuracy) valid.Add(result);
         if (valid.Count < 2) return -999f;
 
         double mean = 0d;
@@ -1101,7 +1958,6 @@ public class BalanceSimulationRunner : MonoBehaviour
         csv.AppendLine($"Max Anchors Per Trial,{maxAnchorsPerTrial}");
         csv.AppendLine($"Territory Ground Weight Per 10m,{territoryGroundWeightPer10Meters.ToString("F2", inv)}");
         csv.AppendLine($"Simulation Time Scale,{simulationTimeScale.ToString("F2", inv)}");
-        csv.AppendLine($"Accuracy Target R-Squared,{AccuracyTargetRSquared.ToString("F2", inv)}");
         csv.AppendLine($"Fixed Delta Time,{Time.fixedDeltaTime.ToString("F5", inv)}");
         csv.AppendLine($"Stall Trials Enabled,{runStallTrials}");
         csv.AppendLine($"Stall Income Per Second,{stallIncomePerSecond.ToString("F3", inv)}");
@@ -1118,7 +1974,10 @@ public class BalanceSimulationRunner : MonoBehaviour
         csv.AppendLine($"Reactive Pair Selection,{(reactiveUseAllPairs ? "AllUniqueRosterPairs" : "SelectedPairs")}");
         csv.AppendLine($"Reactive Include Synthetic Profiles,{reactiveIncludeSyntheticProfiles}");
         csv.AppendLine($"Reactive Trials Per Pair,{reactiveTrialsPerPair}");
-        csv.AppendLine($"Reactive Test Both Orientations,{reactiveTestBothOrientations}");
+        csv.AppendLine("Reactive Physical Orientations Per Matchup,1");
+        csv.AppendLine($"Reactive Include Identical-Unit Mirrors,{reactiveIncludeSelfMirrors}");
+        csv.AppendLine("Reactive Roster Scope,Authored ScriptableStats assets; synthetic profiles are excluded so flagged cases remain replayable");
+        csv.AppendLine($"Reactive Replay Time Scale,{reactiveReplayTimeScale.ToString("F2", inv)}");
         csv.AppendLine($"Reactive Trial Duration Seconds,{reactiveTrialDurationSeconds.ToString("F2", inv)}");
         csv.AppendLine($"Reactive Starting Separation,{reactiveStartingSeparation.ToString("F2", inv)}");
         int reactiveValidCount = 0;
@@ -1130,6 +1989,32 @@ public class BalanceSimulationRunner : MonoBehaviour
         }
         csv.AppendLine($"Reactive Valid Trial Count,{reactiveValidCount}");
         csv.AppendLine($"Reactive Flagged Outlier Count,{reactiveFlaggedCount}");
+        csv.AppendLine($"Reactive Holdout Stride,{reactiveHoldoutStride}");
+        csv.AppendLine($"Reactive Margin Tolerance,{reactiveMarginTolerance.ToString("F4", inv)}");
+        csv.AppendLine($"Reactive Duration Relative Tolerance,{reactiveDurationRelativeTolerance.ToString("P2", inv)}");
+        csv.AppendLine($"Reactive Duration Absolute Tolerance Seconds,{reactiveDurationAbsoluteToleranceSeconds.ToString("F3", inv)}");
+        csv.AppendLine($"Reactive Required Within Tolerance Rate,{reactiveRequiredWithinToleranceRate.ToString("P2", inv)}");
+        csv.AppendLine($"Reactive Held-Out Valid Margin Trials,{reactiveHeldOutValidMarginCount}");
+        csv.AppendLine($"Reactive Held-Out Margin Within Tolerance Rate,{reactiveHeldOutMarginWithinToleranceRate.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Valid Duration Trials,{reactiveHeldOutValidDurationCount}");
+        csv.AppendLine($"Reactive Held-Out Duration Within Tolerance Rate,{reactiveHeldOutDurationWithinToleranceRate.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Winner Accuracy Rate,{reactiveHeldOutWinnerAccuracyRate.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out False-Safe Count,{reactiveHeldOutFalseSafeCount}");
+        csv.AppendLine($"Reactive Held-Out Margin MAE,{reactiveHeldOutMarginMae.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Margin RMSE,{reactiveHeldOutMarginRmse.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Margin P95,{reactiveHeldOutMarginP95.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Margin Worst,{reactiveHeldOutMarginWorst.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Duration MAE Seconds,{reactiveHeldOutDurationMaeSeconds.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Duration P95 Seconds,{reactiveHeldOutDurationP95Seconds.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Unique Margin Matchups,{reactiveHeldOutUniqueMarginMatchups}");
+        csv.AppendLine($"Reactive Held-Out Unique Duration Matchups,{reactiveHeldOutUniqueDurationMatchups}");
+        csv.AppendLine($"Reactive Held-Out Margin Matchup Pass Rate,{reactiveHeldOutMarginMatchupPassRate.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Held-Out Duration Matchup Pass Rate,{reactiveHeldOutDurationMatchupPassRate.ToString("F6", inv)}");
+        csv.AppendLine($"Reactive Accuracy Gate,At least {reactiveRequiredWithinToleranceRate.ToString("P0", inv)} of independent held-out trials within configured tolerance; R-squared is diagnostic only");
+        bool marginGatePassed = reactiveHeldOutMarginMatchupPassRate >= reactiveRequiredWithinToleranceRate;
+        bool durationGatePassed = reactiveHeldOutDurationMatchupPassRate >= reactiveRequiredWithinToleranceRate;
+        csv.AppendLine($"Reactive Margin Gate Result,{(marginGatePassed ? "PASS" : "NOT MET")}");
+        csv.AppendLine($"Reactive Duration Gate Result,{(durationGatePassed ? "PASS" : "NOT MET")}");
         csv.AppendLine("Objective Validation Method,Fit only designated synthetic training profiles; evaluate real roster and withheld synthetic profiles separately");
         csv.AppendLine($"Objective Synthetic Train Profiles,{objectiveTrainingSampleCount}");
         csv.AppendLine($"Objective Withheld Synthetic Profiles,{objectiveSyntheticHoldoutCount}");
@@ -1163,11 +2048,25 @@ public class BalanceSimulationRunner : MonoBehaviour
         csv.AppendLine($"Held-Out Real Roster R-Squared (Anchor Excluded),{validationRSquared.ToString("F6", inv)}");
         csv.AppendLine();
         csv.AppendLine("=== REACTIVE 1V1 TRIALS (A negative, B positive; timeouts excluded from accuracy) ===");
-        csv.AppendLine("TeamA,TeamB,Repeat,Orientation,PredictedHealthMargin,ActualHealthMargin,AbsolutePredictionError,AccuracyRank,FlaggedForInspection,ValidForAccuracy,Outcome,DurationSeconds,TeamAInitialHP,TeamBInitialHP,TeamARemainingHP,TeamBRemainingHP");
+        csv.AppendLine("CaseId,TeamAAssetPath,TeamBAssetPath,TeamA,TeamB,Repeat,Orientation,Split,IsReplay,HoldoutUsedForDebugging,RandomSeed,StartingSeparation,TrialTimeLimitSeconds,SimulationTimeScale,FixedDeltaTime,PredictedHealthMargin,ActualHealthMargin,AbsolutePredictionError,MarginWithinTolerance,PredictedWinnerCorrect,FalseSafePrediction,AccuracyRank,FlaggedForInspection,ValidForAccuracy,InvalidReason,Outcome,PredictedDurationSeconds,DurationPredictionErrorSeconds,PredictedFirstPostKnockbackHitDelaySeconds,ObservedFirstPostKnockbackHitDelaySeconds,PredictedEngagementReentryDelaySeconds,ObservedEngagementReentryDelaySeconds,PredictedHitCount,PredictedKnockbackCount,SecondsToFirstAttackState,TeamASecondsToAttackState,TeamBSecondsToAttackState,SecondsFromFirstAttackToFirstDamage,SecondsFromFirstAttackToResolution,TeamADeathSecondsFromFirstAttack,TeamBDeathSecondsFromFirstAttack,DurationWithinTolerance,ValidForDuration,TeamAInitialHP,TeamBInitialHP,TeamARemainingHP,TeamBRemainingHP,TeamAHitsLanded,TeamBHitsLanded");
         foreach (ReactiveTrialResult r in reactiveTrialResults)
         {
-            csv.AppendLine($"\"{r.teamAName}\",\"{r.teamBName}\",{r.repeat},{r.orientation},{r.predictedHealthMargin.ToString("F6", inv)},{r.actualHealthMargin.ToString("F6", inv)},{r.absolutePredictionError.ToString("F6", inv)},{r.accuracyRank},{r.flaggedForInspection},{r.validForAccuracy},\"{r.outcome}\",{r.durationSeconds.ToString("F3", inv)},{r.teamAInitialHp.ToString("F2", inv)},{r.teamBInitialHp.ToString("F2", inv)},{r.teamARemainingHp.ToString("F2", inv)},{r.teamBRemainingHp.ToString("F2", inv)}");
+            csv.AppendLine($"\"{r.caseId}\",\"{GetAssetPathForCsv(r.teamAAsset)}\",\"{GetAssetPathForCsv(r.teamBAsset)}\",\"{r.teamAName}\",\"{r.teamBName}\",{r.repeat},{r.orientation},{(r.isHeldOut ? "HeldOut" : "Development")},{r.isReplay},{r.holdoutUsedForDebugging},{r.randomSeed},{r.startingSeparation.ToString("F2", inv)},{r.trialTimeLimitSeconds.ToString("F2", inv)},{r.simulationTimeScale.ToString("F2", inv)},{r.fixedDeltaTime.ToString("F5", inv)},{r.predictedHealthMargin.ToString("F6", inv)},{r.actualHealthMargin.ToString("F6", inv)},{r.absolutePredictionError.ToString("F6", inv)},{r.marginWithinTolerance},{r.predictedWinnerCorrect},{r.falseSafePrediction},{r.accuracyRank},{r.flaggedForInspection},{r.validForAccuracy},\"{r.invalidReason}\",\"{r.outcome}\",{r.predictedDurationSeconds.ToString("F3", inv)},{r.durationPredictionErrorSeconds.ToString("F3", inv)},{r.predictedFirstPostKnockbackHitDelaySeconds.ToString("F3", inv)},{r.observedFirstPostKnockbackHitDelaySeconds.ToString("F3", inv)},{r.predictedEngagementReentryDelaySeconds.ToString("F3", inv)},{r.observedEngagementReentryDelaySeconds.ToString("F3", inv)},{r.predictedHitCount},{r.predictedKnockbackCount},{r.secondsToFirstAttackState.ToString("F3", inv)},{r.teamASecondsToAttackState.ToString("F3", inv)},{r.teamBSecondsToAttackState.ToString("F3", inv)},{r.secondsFromFirstAttackToDamage.ToString("F3", inv)},{r.secondsFromFirstAttackToResolution.ToString("F3", inv)},{r.teamADeathSecondsFromFirstAttack.ToString("F3", inv)},{r.teamBDeathSecondsFromFirstAttack.ToString("F3", inv)},{r.durationWithinTolerance},{r.validForDuration},{r.teamAInitialHp.ToString("F2", inv)},{r.teamBInitialHp.ToString("F2", inv)},{r.teamARemainingHp.ToString("F2", inv)},{r.teamBRemainingHp.ToString("F2", inv)},{r.teamAHitsLanded},{r.teamBHitsLanded}");
         }
+        csv.AppendLine();
+        csv.AppendLine("=== REACTIVE EVENT DIAGNOSTICS (one row per predicted or observed phase/event) ===");
+        csv.AppendLine("CaseId,Source,EventIndex,TimeFromTrialStartSeconds,TimeFromFirstAttackSeconds,EventType,ActorSide,TargetSide,Action,ActorX,TargetX,Separation,EngagementRange,AttackHitRange,ActorMoveSpeed,TargetMoveSpeed,AttackStartupSeconds,AttackRecoverySeconds,ConfiguredCooldownSeconds,CooldownBeforeSeconds,CooldownAfterSeconds,ProjectileTravelSeconds,Damage,ActorHPBefore,ActorHPAfter,TargetHPBefore,TargetHPAfter,KnockbackAmount,TargetKnockbackMeterBefore,TargetKnockbackMeterAfter,KnockbackThreshold,KnockbackDurationSeconds,KnockbackSlideDistance,ObservedActionStateElapsedSeconds,AnimatorNormalizedTime,CooldownRemainingSeconds,AnimatorInTransition,HitboxFoundTarget");
+        foreach (ReactiveTrialResult trial in reactiveTrialResults)
+        {
+            AppendDuelEventTraceRows(csv, trial.caseId, "Predicted", trial.predictedEventTrace, inv);
+            AppendDuelEventTraceRows(csv, trial.caseId, "Observed", trial.observedEventTrace, inv);
+        }
+        csv.AppendLine();
+        csv.AppendLine("=== REACTIVE INSPECTION NOTES ===");
+        csv.AppendLine("CaseId,InspectionNotes");
+        foreach (ReactiveTrialResult r in reactiveTrialResults)
+            if (!string.IsNullOrWhiteSpace(r.inspectionNotes))
+                csv.AppendLine($"\"{EscapeCsvValue(r.caseId)}\",\"{EscapeCsvValue(r.inspectionNotes)}\"");
         csv.AppendLine();
         csv.AppendLine("=== UNIT RESULTS ===");
         csv.AppendLine("Clan,Unit,IsSynthetic,SpawnCost,HP,Attack,CycleSeconds,DPS,StoppingRange,MoveSpeed,KBD,KBDPS,KBH,MaxTargets,MaxTargetsRatio,UtilityPower,AverageTerritoryShiftM,TerminalTerritoryShiftM,AverageCandidateAdvanceM,AverageOpponentAdvanceM,GoalDistanceM,GoalX,TimeTo25Pct,TimeTo50Pct,TimeTo75Pct,TimeToGoal,SurvivalSeconds,OpponentSurvivalSeconds,DamageDealt,DamageReceived,CandidateDeathRate,OpponentDeathRate,LegacyCombatDamage,LegacyCombatPredicted,Proactive,ProactivePredicted,PassiveGoalReached,PassiveGoalReachRate,PassiveAttackersEliminated,PassiveAttackerEliminationRate,PassiveTimeToGoal,PassiveTimeEquivalent,PassiveBaselineTimeEquivalent,PassiveIncomeGenerated,PassiveNetValue,PassiveIncrementalNetValue,PassivePredictedIncome,EmpiricalTerritoryPower,FormulaPredictedPower,FormulaError,ValueDiscrepancy,NormalizedTerminalTerritoryScore,ProactiveFixedHorizonProgressM,PassiveAdditionalDelaySeconds,PassiveBreakEvenIncomePerSecond,PassiveBreakEvenIsUpperBound,PassiveCensored,PassiveResultValid,PassivePredictedAdditionalDelaySeconds,ObjectiveTrainingProfile,ObjectiveHoldoutProfile");
@@ -1180,10 +2079,97 @@ public class BalanceSimulationRunner : MonoBehaviour
         if (!safeFileName.EndsWith(".csv")) safeFileName += ".csv";
         string fullPath = Path.Combine(Application.dataPath, safeFileName);
         File.WriteAllText(fullPath, csv.ToString(), Encoding.UTF8);
+        WriteReactiveReplayManifest();
         Debug.Log($"<b>[BalanceSim] Exported territory-push diagnostic CSV to:</b>\n{fullPath}");
 #if UNITY_EDITOR
         AssetDatabase.Refresh();
 #endif
+    }
+
+    static string GetAssetPathForCsv(ScriptableStats asset)
+    {
+#if UNITY_EDITOR
+        return asset != null ? AssetDatabase.GetAssetPath(asset) : string.Empty;
+#else
+        return asset != null ? asset.name : string.Empty;
+#endif
+    }
+
+    static string EscapeCsvValue(string value)
+    {
+        return string.IsNullOrEmpty(value) ? string.Empty : value.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ");
+    }
+
+    static string FormatTraceFloat(float value, CultureInfo inv)
+    {
+        return float.IsNaN(value) ? string.Empty : value.ToString("F4", inv);
+    }
+
+    static void AppendDuelEventTraceRows(
+        StringBuilder csv,
+        string caseId,
+        string source,
+        List<ExpectedOutcomeCalculator.DuelEventTrace> traceRows,
+        CultureInfo inv)
+    {
+        if (traceRows == null) return;
+        for (int i = 0; i < traceRows.Count; i++)
+        {
+            ExpectedOutcomeCalculator.DuelEventTrace row = traceRows[i];
+            if (row == null) continue;
+            csv.AppendLine($"\"{EscapeCsvValue(caseId)}\",{source},{i},{FormatTraceFloat(row.timeFromTrialStartSeconds, inv)},{FormatTraceFloat(row.timeFromFirstAttackSeconds, inv)},\"{EscapeCsvValue(row.eventType)}\",\"{EscapeCsvValue(row.actorSide)}\",\"{EscapeCsvValue(row.targetSide)}\",\"{EscapeCsvValue(row.actionName)}\",{FormatTraceFloat(row.actorX, inv)},{FormatTraceFloat(row.targetX, inv)},{FormatTraceFloat(row.separation, inv)},{FormatTraceFloat(row.engagementRange, inv)},{FormatTraceFloat(row.attackHitRange, inv)},{FormatTraceFloat(row.actorMoveSpeed, inv)},{FormatTraceFloat(row.targetMoveSpeed, inv)},{FormatTraceFloat(row.attackStartupSeconds, inv)},{FormatTraceFloat(row.attackRecoverySeconds, inv)},{FormatTraceFloat(row.configuredCooldownSeconds, inv)},{FormatTraceFloat(row.cooldownBeforeSeconds, inv)},{FormatTraceFloat(row.cooldownAfterSeconds, inv)},{FormatTraceFloat(row.projectileTravelSeconds, inv)},{FormatTraceFloat(row.damage, inv)},{FormatTraceFloat(row.actorHpBefore, inv)},{FormatTraceFloat(row.actorHpAfter, inv)},{FormatTraceFloat(row.targetHpBefore, inv)},{FormatTraceFloat(row.targetHpAfter, inv)},{FormatTraceFloat(row.knockbackAmount, inv)},{FormatTraceFloat(row.targetKnockbackMeterBefore, inv)},{FormatTraceFloat(row.targetKnockbackMeterAfter, inv)},{FormatTraceFloat(row.knockbackThreshold, inv)},{FormatTraceFloat(row.knockbackDurationSeconds, inv)},{FormatTraceFloat(row.knockbackSlideDistance, inv)},{FormatTraceFloat(row.observedActionStateElapsedSeconds, inv)},{FormatTraceFloat(row.animatorNormalizedTime, inv)},{FormatTraceFloat(row.cooldownRemainingSeconds, inv)},{row.animatorInTransition},{row.hitboxFoundTarget}");
+        }
+    }
+
+    void WriteReactiveReplayManifest()
+    {
+        ReactiveReplayCaseCollection collection = new ReactiveReplayCaseCollection();
+        foreach (ReactiveTrialResult trial in reactiveTrialResults)
+        {
+            if (trial == null || !trial.flaggedForInspection || trial.isReplay || trial.teamAAsset == null || trial.teamBAsset == null) continue;
+            collection.cases.Add(new ReactiveReplayCaseData
+            {
+                caseId = trial.caseId,
+                teamAAssetPath = GetAssetPathForCsv(trial.teamAAsset),
+                teamBAssetPath = GetAssetPathForCsv(trial.teamBAsset),
+                repeat = trial.repeat,
+                orientation = trial.orientation,
+                isHeldOut = trial.isHeldOut,
+                holdoutUsedForDebugging = trial.holdoutUsedForDebugging,
+                startingSeparation = trial.startingSeparation,
+                trialTimeLimitSeconds = trial.trialTimeLimitSeconds,
+                simulationTimeScale = trial.simulationTimeScale,
+                fixedDeltaTime = trial.fixedDeltaTime,
+                teamAStartPosition = trial.teamAStartPosition,
+                teamBStartPosition = trial.teamBStartPosition,
+                randomSeed = trial.randomSeed,
+                hasObservedOutcome = trial.validForAccuracy && trial.validForDuration,
+                predictedHealthMargin = trial.predictedHealthMargin,
+                actualHealthMargin = trial.actualHealthMargin,
+                predictedDurationSeconds = trial.predictedDurationSeconds,
+                predictedFirstPostKnockbackHitDelaySeconds = trial.predictedFirstPostKnockbackHitDelaySeconds,
+                observedFirstPostKnockbackHitDelaySeconds = trial.observedFirstPostKnockbackHitDelaySeconds,
+                predictedEngagementReentryDelaySeconds = trial.predictedEngagementReentryDelaySeconds,
+                observedEngagementReentryDelaySeconds = trial.observedEngagementReentryDelaySeconds,
+                predictedHitCount = trial.predictedHitCount,
+                predictedKnockbackCount = trial.predictedKnockbackCount,
+                durationSeconds = trial.durationSeconds,
+                teamAInitialHp = trial.teamAInitialHp,
+                teamBInitialHp = trial.teamBInitialHp,
+                teamARemainingHp = trial.teamARemainingHp,
+                teamBRemainingHp = trial.teamBRemainingHp,
+                teamAHitsLanded = trial.teamAHitsLanded,
+                teamBHitsLanded = trial.teamBHitsLanded,
+                outcome = trial.outcome,
+                inspectionNotes = trial.inspectionNotes
+            });
+        }
+        string fileName = string.IsNullOrWhiteSpace(reactiveReplayManifestFileName)
+            ? "ReactiveValidationReplayCases.json" : reactiveReplayManifestFileName;
+        if (!fileName.EndsWith(".json")) fileName += ".json";
+        string path = Path.Combine(Application.dataPath, fileName);
+        File.WriteAllText(path, JsonUtility.ToJson(collection, true), Encoding.UTF8);
+        Debug.Log("[BalanceSim] Saved flagged reactive replay cases: " + path);
     }
 
     string FindClanNameForUnit(ScriptableStats unit)
@@ -2259,6 +3245,63 @@ public class BalanceSimulationRunner : MonoBehaviour
         return Mathf.Max(baseAnimSec + moveCooldownSec, 0.25f);
     }
 
+    public void LogReactiveCharacterStatsToConsole()
+    {
+        HashSet<ScriptableStats> uniqueStats = new HashSet<ScriptableStats>();
+        if (reactiveTrialResults != null)
+            foreach (ReactiveTrialResult trial in reactiveTrialResults)
+            {
+                if (trial == null || !trial.flaggedForInspection) continue;
+                if (trial.teamAAsset != null) uniqueStats.Add(trial.teamAAsset);
+                if (trial.teamBAsset != null) uniqueStats.Add(trial.teamBAsset);
+            }
+        if (reactiveSelectedPairs != null)
+            foreach (ReactivePairing pairing in reactiveSelectedPairs)
+            {
+                if (pairing == null) continue;
+                if (pairing.teamA != null) uniqueStats.Add(pairing.teamA);
+                if (pairing.teamB != null) uniqueStats.Add(pairing.teamB);
+            }
+
+        if (uniqueStats.Count == 0)
+        {
+            Debug.LogWarning("[BalanceSim] No reactive character assets are loaded. Load the saved replay cases or configure selected pairs first.");
+            return;
+        }
+
+        foreach (ScriptableStats stats in uniqueStats)
+        {
+            StringBuilder details = new StringBuilder();
+            details.AppendLine($"[BalanceSim Character Stats] {stats.name}");
+            details.AppendLine($"Cost: {stats._spawnCost}; HP: {stats._MaxHealth}; attack damage: {stats._AttackDamage}");
+            details.AppendLine($"Knockback strength: {stats._KnockBackDamage}; knockback trigger threshold: {stats._KnockBackMaxHealth}; launch speed/angle: {stats._KnockBackVelocity}/{stats._KnockBackAngle}°");
+            details.AppendLine($"Move speed: {stats._MoveSpeed}; horizontal hit range: {stats._HorizontalRange}; engagement detection range: {stats.GetEngagementDetectionRange()}");
+            details.AppendLine($"Base action cooldown: {stats._ActionCooldown}s; animation startup/recovery: {stats._AnimationStartupTime / 1000f:0.###}/{stats._AnimationRecoveryTime / 1000f:0.###}s; extra endlag: {stats._ExtraEndlag}s; estimated effective cycle: {GetEffectiveCombatCycleSeconds(stats):0.###}s");
+            float effectiveCycle = GetEffectiveCombatCycleSeconds(stats);
+            details.AppendLine($"Attack speed estimate: {1f / Mathf.Max(0.001f, effectiveCycle):0.###} attacks/s ({effectiveCycle:0.###}s per effective cycle); stored attack frequency: {stats.AttackFrequency:0.###}");
+
+            List<CombatAction> actions = stats.CombatActions;
+            if (actions == null || actions.Count == 0)
+            {
+                details.AppendLine("Actions: none configured");
+            }
+            else
+            {
+                details.AppendLine("Actions:");
+                foreach (CombatAction action in actions)
+                {
+                    if (action == null) continue;
+                    float hitRange = Mathf.Max(0f, stats._HorizontalRange * action.rangePercent);
+                    string delivery = action is SummonCharacterAction ? "summon" :
+                        action is ProjectileCombatAction || action.legacyUseProjectile ? "projectile" :
+                        action.zoneSpawnPosition == ZoneSpawnPosition.Touch ? "melee/touch" : "self/zone";
+                    details.AppendLine($"- {action.actionName}: {delivery}; hit range {hitRange:0.###}m{(action.extendsForward ? " (extends forward)" : string.Empty)}; cast cooldown {action.castCooldown:0.###}x; targets {action.maxTargets}; health change multiplier {action.healthChangePercent:0.###}; knockback multiplier {action.knockbackPercent:0.###}");
+                }
+            }
+            Debug.Log(details.ToString(), stats);
+        }
+    }
+
     public static float GetTrueAttackCycleSeconds(ScriptableStats s) => GetEffectiveCombatCycleSeconds(s);
 
     public static float GetTrueStoppingRange(ScriptableStats s)
@@ -2279,6 +3322,42 @@ public class BalanceSimulationRunnerEditor : Editor
         BalanceSimulationRunner runner = (BalanceSimulationRunner)target;
         GUILayout.Space(10);
 
+        if (Application.isPlaying && runner.reactiveTrialResults != null)
+        {
+            EditorGUILayout.HelpBox("Load the saved manifest to replay flagged cases at the configured inspection speed.", MessageType.Info);
+            if (GUILayout.Button("Load saved reactive replay cases")) runner.LoadSavedReactiveReplayCases();
+            if (GUILayout.Button("Print reactive character stats to Console")) runner.LogReactiveCharacterStatsToConsole();
+            int flaggedCount = 0;
+            int caseNumber = 0;
+            for (int i = 0; i < runner.reactiveTrialResults.Count; i++)
+            {
+                BalanceSimulationRunner.ReactiveTrialResult trial = runner.reactiveTrialResults[i];
+                if (trial == null || !trial.flaggedForInspection) continue;
+                flaggedCount++;
+                caseNumber++;
+                string teamAName = trial.teamAAsset != null ? trial.teamAAsset.name : trial.teamAName;
+                string teamBName = trial.teamBAsset != null ? trial.teamBAsset.name : trial.teamBName;
+                string teamASide = trial.orientation == 0 ? "left" : "right";
+                string teamBSide = trial.orientation == 0 ? "right" : "left";
+                EditorGUILayout.LabelField($"Replay {caseNumber}: {teamAName} (Team A, negative, {teamASide}) vs {teamBName} (Team B, positive, {teamBSide})", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField($"Case: {trial.caseId}", EditorStyles.miniLabel);
+                if (trial.validForAccuracy || trial.validForDuration)
+                {
+                    string predictedWinner = trial.predictedHealthMargin < -0.0001f ? teamAName : trial.predictedHealthMargin > 0.0001f ? teamBName : "Tie";
+                    string actualWinner = string.IsNullOrEmpty(trial.outcome) ? "Unknown" : trial.outcome;
+                    string resultText = $"Expected: {predictedWinner}; margin {trial.predictedHealthMargin:+0.000;-0.000;0.000}; duration {trial.predictedDurationSeconds:0.000}s\nObserved: {actualWinner}; margin {trial.actualHealthMargin:+0.000;-0.000;0.000}; duration {trial.durationSeconds:0.000}s\nRemaining HP: {teamAName} {trial.teamARemainingHp:0.##}/{trial.teamAInitialHp:0.##}, {teamBName} {trial.teamBRemainingHp:0.##}/{trial.teamBInitialHp:0.##}\nLanded hit effects: {teamAName} {trial.teamAHitsLanded}, {teamBName} {trial.teamBHitsLanded}\nForecast: {trial.predictedHitCount} hits, {trial.predictedKnockbackCount} knockbacks; re-entry {trial.predictedEngagementReentryDelaySeconds:0.000}s; first post-knockback hit {trial.predictedFirstPostKnockbackHitDelaySeconds:0.000}s";
+                    EditorGUILayout.HelpBox(resultText, MessageType.Info);
+                }
+                else
+                {
+                    EditorGUILayout.HelpBox("Expected and observed results are not saved for this case yet. Run the validation case and export the results to populate them.", MessageType.Warning);
+                }
+                trial.inspectionNotes = EditorGUILayout.TextArea(trial.inspectionNotes, GUILayout.MinHeight(36));
+                if (GUILayout.Button("Replay this case at inspection speed")) runner.ReplayFlaggedReactiveTrial(i);
+            }
+            if (flaggedCount == 0) EditorGUILayout.HelpBox("No reactive cases are currently flagged for inspection.", MessageType.Info);
+        }
+
         if (GUILayout.Button("1. Auto-Grab References from Project", GUILayout.Height(24)))
         {
             Undo.RecordObject(runner, "Auto-Grab References");
@@ -2291,6 +3370,11 @@ public class BalanceSimulationRunnerEditor : Editor
         if (GUILayout.Button("2. ▶ Run Full Roster Simulation (Play Mode)", GUILayout.Height(32)))
         {
             runner.StartSimulationSuite();
+        }
+
+        if (GUILayout.Button("Run Reactive 1v1 Validation Only", GUILayout.Height(26)))
+        {
+            runner.StartReactiveValidationSuite();
         }
 
         GUI.backgroundColor = new Color(0.9f, 0.4f, 0.4f);

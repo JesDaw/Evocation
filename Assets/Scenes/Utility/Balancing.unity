@@ -488,7 +488,6 @@ MonoBehaviour:
   reactiveIncludeSyntheticProfiles: 0
   reactiveSelectedPairs: []
   reactiveTrialsPerPair: 3
-  reactiveTestBothOrientations: 1
   reactiveTrialDurationSeconds: 60
   reactiveStartingSeparation: 16
   reactiveStartupGraceSeconds: 0.15
@@ -5574,7 +5573,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CodeAssembly::ArmyCombatValidationRunner
   alliedSpawner: {fileID: 1568352514}
   enemySpawner: {fileID: 427189088}
-  suiteMode: 0
+  suiteMode: 1
   scenarios:
   - scenarioId: rider vs hammer
     teamA:
@@ -5590,7 +5589,6 @@ MonoBehaviour:
     rowSpacing: 0
     maxPerRow: 0
     repetitions: 0
-    reverseOrientation: 0
     durationSeconds: 0
     generatedCategory: 
   unitPool:
@@ -5606,8 +5604,8 @@ MonoBehaviour:
   maxUnitsPerTeam: 8
   maxTypesPerTeam: 3
   equalCostTolerance: 0.15
-  generatedRepetitions: 1
-  generatedReverseOrientation: 0
+  generatedRepetitions: 3
+  generatedHoldoutPercent: 20
   generatedDurationSeconds: 40
   generatedSeparation: 16
   generatedUnitSpacing: 1.25
@@ -5636,7 +5634,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0002_UnequalCost
@@ -5657,7 +5654,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0003_NumericalAdvantage
@@ -5674,7 +5670,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0004_MixedArmies
@@ -5699,7 +5694,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0005_Mirror
@@ -5720,7 +5714,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0006_EqualCost
@@ -5737,7 +5730,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0007_UnequalCost
@@ -5758,7 +5750,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0008_NumericalAdvantage
@@ -5775,7 +5766,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0009_MixedArmies
@@ -5800,7 +5790,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0010_Mirror
@@ -5817,7 +5806,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0011_EqualCost
@@ -5840,7 +5828,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0012_UnequalCost
@@ -5857,7 +5844,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0013_NumericalAdvantage
@@ -5874,7 +5860,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0014_MixedArmies
@@ -5899,7 +5884,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0015_Mirror
@@ -5920,7 +5904,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0016_EqualCost
@@ -5941,7 +5924,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0017_UnequalCost
@@ -5962,7 +5944,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0018_NumericalAdvantage
@@ -5979,7 +5960,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0019_MixedArmies
@@ -6000,7 +5980,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0020_Mirror
@@ -6017,7 +5996,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0021_EqualCost
@@ -6038,7 +6016,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0022_UnequalCost
@@ -6057,7 +6034,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0023_NumericalAdvantage
@@ -6074,7 +6050,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0024_MixedArmies
@@ -6097,7 +6072,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0025_Mirror
@@ -6122,7 +6096,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0026_EqualCost
@@ -6139,7 +6112,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0027_UnequalCost
@@ -6156,7 +6128,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0028_NumericalAdvantage
@@ -6173,7 +6144,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0029_MixedArmies
@@ -6196,7 +6166,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0030_Mirror
@@ -6213,7 +6182,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0031_EqualCost
@@ -6232,7 +6200,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0032_UnequalCost
@@ -6257,7 +6224,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0033_NumericalAdvantage
@@ -6274,7 +6240,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0034_MixedArmies
@@ -6297,7 +6262,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0035_Mirror
@@ -6318,7 +6282,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0036_EqualCost
@@ -6343,7 +6306,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0037_UnequalCost
@@ -6362,7 +6324,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0038_NumericalAdvantage
@@ -6379,7 +6340,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0039_MixedArmies
@@ -6402,7 +6362,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0040_Mirror
@@ -6423,7 +6382,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0041_EqualCost
@@ -6440,7 +6398,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0042_UnequalCost
@@ -6457,7 +6414,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0043_NumericalAdvantage
@@ -6474,7 +6430,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0044_MixedArmies
@@ -6495,7 +6450,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0045_Mirror
@@ -6516,7 +6470,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0046_EqualCost
@@ -6533,7 +6486,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0047_UnequalCost
@@ -6552,7 +6504,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0048_NumericalAdvantage
@@ -6569,7 +6520,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0049_MixedArmies
@@ -6592,7 +6542,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0050_Mirror
@@ -6617,7 +6566,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0051_EqualCost
@@ -6638,7 +6586,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0052_UnequalCost
@@ -6657,7 +6604,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0053_NumericalAdvantage
@@ -6674,7 +6620,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0054_MixedArmies
@@ -6699,7 +6644,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0055_Mirror
@@ -6716,7 +6660,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0056_EqualCost
@@ -6739,7 +6682,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0057_UnequalCost
@@ -6760,7 +6702,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0058_NumericalAdvantage
@@ -6777,7 +6718,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0059_MixedArmies
@@ -6802,7 +6742,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0060_Mirror
@@ -6819,7 +6758,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0061_EqualCost
@@ -6840,7 +6778,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0062_UnequalCost
@@ -6861,7 +6798,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0063_NumericalAdvantage
@@ -6878,7 +6814,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0064_MixedArmies
@@ -6903,7 +6838,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0065_Mirror
@@ -6924,7 +6858,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0066_EqualCost
@@ -6941,7 +6874,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0067_UnequalCost
@@ -6962,7 +6894,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0068_NumericalAdvantage
@@ -6979,7 +6910,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0069_MixedArmies
@@ -7002,7 +6932,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0070_Mirror
@@ -7019,7 +6948,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0071_EqualCost
@@ -7040,7 +6968,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0072_UnequalCost
@@ -7059,7 +6986,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0073_NumericalAdvantage
@@ -7076,7 +7002,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0074_MixedArmies
@@ -7101,7 +7026,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0075_Mirror
@@ -7118,7 +7042,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0076_EqualCost
@@ -7137,7 +7060,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0077_UnequalCost
@@ -7158,7 +7080,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0078_NumericalAdvantage
@@ -7175,7 +7096,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0079_MixedArmies
@@ -7198,7 +7118,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0080_Mirror
@@ -7223,7 +7142,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0081_EqualCost
@@ -7246,7 +7164,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0082_UnequalCost
@@ -7265,7 +7182,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0083_NumericalAdvantage
@@ -7282,7 +7198,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0084_MixedArmies
@@ -7303,7 +7218,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0085_Mirror
@@ -7324,7 +7238,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0086_EqualCost
@@ -7343,7 +7256,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0087_UnequalCost
@@ -7362,7 +7274,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0088_NumericalAdvantage
@@ -7379,7 +7290,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0089_MixedArmies
@@ -7402,7 +7312,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0090_Mirror
@@ -7419,7 +7328,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0091_EqualCost
@@ -7436,7 +7344,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0092_UnequalCost
@@ -7459,7 +7366,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0093_NumericalAdvantage
@@ -7476,7 +7382,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0094_MixedArmies
@@ -7499,7 +7404,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0095_Mirror
@@ -7520,7 +7424,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   - scenarioId: gen_s1729_0096_EqualCost
@@ -7537,7 +7440,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: EqualCost
   - scenarioId: gen_s1729_0097_UnequalCost
@@ -7556,7 +7458,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: UnequalCost
   - scenarioId: gen_s1729_0098_NumericalAdvantage
@@ -7573,7 +7474,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: NumericalAdvantage
   - scenarioId: gen_s1729_0099_MixedArmies
@@ -7596,7 +7496,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: MixedArmies
   - scenarioId: gen_s1729_0100_Mirror
@@ -7617,7 +7516,6 @@ MonoBehaviour:
     rowSpacing: 0.65
     maxPerRow: 5
     repetitions: 3
-    reverseOrientation: 1
     durationSeconds: 40
     generatedCategory: Mirror
   replayPreviewIndex: 0

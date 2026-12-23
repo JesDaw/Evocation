@@ -3,6 +3,9 @@ using UnityEngine;
 
 public static class CombatHitResolutionQueue
 {
+    /// <summary>Raised once for each target hit effect resolved, including projectile impacts.</summary>
+    public static event System.Action<Stats, Stats> HitApplied;
+
     struct PendingHit
     {
         public Stats attacker;
@@ -50,6 +53,7 @@ public static class CombatHitResolutionQueue
     static void Apply(PendingHit hit)
     {
         if (hit.target == null) return;
+        HitApplied?.Invoke(hit.attacker, hit.target);
         Vector3 sourcePosition = hit.attacker != null ? hit.attacker.transform.position : default;
         if (hit.healthChange < 0f)
         {
@@ -80,6 +84,7 @@ public static class CombatHitResolutionQueue
     {
         _pendingHits.Clear();
         _driver = null;
+        HitApplied = null;
     }
 }
 

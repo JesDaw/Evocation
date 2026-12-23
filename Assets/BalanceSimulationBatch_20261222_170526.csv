@@ -1,0 +1,160 @@
+﻿=== TERRITORY-CONTROL BALANCE SIMULATION ===
+Parameter,Value
+Export Timestamp,"2026-12-22 17:09:05"
+Real-World Run Time (s),218.85
+Anchor Unit,"Anchor Character"
+Effective Cost Per Anchor Equivalent,1.00
+Anchor Mirror Baseline Score,1.423
+Repeats Per Unit,1
+Synthetic Training Enabled,True
+Synthetic Training Unit Count,16
+Inter-Wave March Window (s),2.50
+Wave Reinforcement Distance (m),16.00
+Wave Escalation Per Wave,0.18
+Anchor Spawn Distance Jitter (m),4.00
+Anchor Stat Jitter Fraction,0.20
+Far Spawn Trial Chance,0.25
+Far Spawn Extra Distance (m),25.00
+Maximum Trial Duration (s),60.00
+Max Anchors Per Trial,8
+Territory Ground Weight Per 10m,0.35
+Simulation Time Scale,12.00
+Fixed Delta Time,0.02000
+Stall Trials Enabled,True
+Stall Income Per Second,5.000
+Stall Trial Duration,60.00
+Stall Incoming Anchor Count,8
+Stall Wave Interval Seconds,5.000
+Stall Primary Score,Incremental Net Value = (defended time equivalent - no-defender arrival time) * income rate - unit cost
+Stall Break Even Rate,unit cost / additional delay (upper bound if defender prevents breach through horizon)
+Ground Objective Score,clamped forward progress integrated over fixed trial horizon; no credit after death; real movement continues after last gauntlet wave
+Ground Regression Target,log(1 + ground objective meters) to include zero-progress trials
+Individual MaxTargets Regression,Disabled (AOE requires multiple enemies)
+Stall Goal Tolerance,0.150
+Reactive 1v1 Trials Enabled,True
+Reactive Pair Selection,SelectedPairs
+Reactive Include Synthetic Profiles,False
+Reactive Trials Per Pair,1
+Reactive Test Both Orientations,True
+Reactive Trial Duration Seconds,60.00
+Reactive Starting Separation,16.00
+Reactive Valid Trial Count,6
+Reactive Flagged Outlier Count,6
+Reactive Holdout Stride,5
+Reactive Margin Tolerance,0.0500
+Reactive Duration Relative Tolerance,5.00 %
+Reactive Duration Absolute Tolerance Seconds,0.250
+Reactive Required Within Tolerance Rate,90.00 %
+Reactive Held-Out Valid Margin Trials,2
+Reactive Held-Out Margin Within Tolerance Rate,0.000000
+Reactive Held-Out Valid Duration Trials,2
+Reactive Held-Out Duration Within Tolerance Rate,0.000000
+Reactive Held-Out Winner Accuracy Rate,1.000000
+Reactive Held-Out False-Safe Count,0
+Reactive Held-Out Margin MAE,0.290209
+Reactive Held-Out Margin RMSE,0.290209
+Reactive Held-Out Margin P95,0.290209
+Reactive Held-Out Margin Worst,0.290209
+Reactive Held-Out Duration MAE Seconds,2.256600
+Reactive Held-Out Duration P95 Seconds,2.258187
+Reactive Accuracy Gate,At least 90 % of independent held-out trials within configured tolerance; R-squared is diagnostic only
+Reactive Margin Gate Result,NOT MET
+Reactive Duration Gate Result,NOT MET
+Objective Validation Method,Fit only designated synthetic training profiles; evaluate real roster and withheld synthetic profiles separately
+Objective Synthetic Train Profiles,12
+Objective Withheld Synthetic Profiles,4
+Synthetic Holdout Stride,5
+Raw Combat Move Coefficient,-0.446097
+Raw Ground Move Coefficient,-0.513041
+Raw Stall Move Coefficient,-0.281943
+
+=== LEGACY COMPOSITE MODEL ELASTICITIES ===
+Parameter,Value
+Scale Constant,1.000000
+e_Health,1.061917
+e_DPS,0.558860
+e_Range,0.310897
+e_MoveSpeed,0.100000
+e_KBD,0.753117
+e_KBH,0.050000
+e_MaxTargets,0.000000
+
+=== LEGACY_COMBAT_DAMAGE OBJECTIVE MODEL ELASTICITIES ===
+Parameter,Value
+ScaleConstant,1.386284
+e_Health,0.872196
+e_DPS,0.479830
+e_Range,0.488720
+e_MoveSpeed,-0.446097
+e_KBD,0.684625
+e_KBH,-0.242108
+e_MaxTargets,0.000000
+R_Squared,0.782763
+
+=== PROACTIVE OBJECTIVE MODEL ELASTICITIES ===
+Parameter,Value
+ScaleConstant,4.016355
+e_Health,1.405970
+e_DPS,0.352457
+e_Range,0.398652
+e_MoveSpeed,-0.513041
+e_KBD,1.206335
+e_KBH,-0.019833
+e_MaxTargets,0.000000
+R_Squared,0.793293
+
+=== PASSIVE_ADDITIONAL_DELAY_SHIFTED OBJECTIVE MODEL ELASTICITIES ===
+Parameter,Value
+ScaleConstant,9.645621
+e_Health,0.592064
+e_DPS,0.148034
+e_Range,0.347561
+e_MoveSpeed,-0.281943
+e_KBD,0.612888
+e_KBH,-0.262785
+e_MaxTargets,0.000000
+R_Squared,0.803274
+Reactive 1v1 Held-Out R-Squared,0.000000
+Proactive Held-Out R-Squared,0.622025
+Passive Held-Out R-Squared,0.766816
+Legacy Combat Damage Held-Out R-Squared,0.828942
+Proactive Synthetic Holdout R-Squared,0.628318
+Passive Synthetic Holdout R-Squared,0.890114
+Reactive 1v1 Health-Margin R-Squared,0.000000
+Objective R2 Scale,Log of positive regression target; -999 means undefined or insufficient independent data; other negative R2 means poor fit
+Synthetic Training R-Squared,0.808309
+Held-Out Real Roster R-Squared (Anchor Excluded),0.771123
+
+=== REACTIVE 1V1 TRIALS (A negative, B positive; timeouts excluded from accuracy) ===
+CaseId,TeamAAssetPath,TeamBAssetPath,TeamA,TeamB,Repeat,Orientation,Split,IsReplay,HoldoutUsedForDebugging,RandomSeed,StartingSeparation,TrialTimeLimitSeconds,SimulationTimeScale,FixedDeltaTime,PredictedHealthMargin,ActualHealthMargin,AbsolutePredictionError,MarginWithinTolerance,PredictedWinnerCorrect,FalseSafePrediction,AccuracyRank,FlaggedForInspection,ValidForAccuracy,InvalidReason,Outcome,PredictedDurationSeconds,DurationPredictionErrorSeconds,SecondsToFirstAttackState,TeamASecondsToAttackState,TeamBSecondsToAttackState,SecondsFromFirstAttackToFirstDamage,SecondsFromFirstAttackToResolution,TeamADeathSecondsFromFirstAttack,TeamBDeathSecondsFromFirstAttack,DurationWithinTolerance,ValidForDuration,TeamAInitialHP,TeamBInitialHP,TeamARemainingHP,TeamBRemainingHP
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfRunner.asset|r1|o0","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfRunner.asset","Anchor Character","WolfRunner",1,0,Development,False,False,1122662795,16.00,60.00,12.00,0.02000,-0.600000,-0.800000,0.200000,False,True,False,3,True,True,"","TeamA",3.700,0.301,2.321,2.321,2.321,1.339,3.399,-1.000,3.399,False,True,40.00,20.00,32.00,0.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfRunner.asset|r1|o1","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfRunner.asset","Anchor Character","WolfRunner",1,1,Development,False,False,1105885176,16.00,60.00,12.00,0.02000,-0.600000,-0.800000,0.200000,False,True,False,4,True,True,"","TeamA",3.700,0.301,2.001,2.001,2.001,1.339,3.399,-1.000,3.399,False,True,40.00,20.00,32.00,0.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfHammer.asset|r1|o0","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfHammer.asset","Anchor Character","WolfHammer",1,0,HeldOut,False,False,98229219,16.00,60.00,12.00,0.02000,0.584791,0.875000,0.290209,False,True,False,1,True,True,"","TeamB",6.533,2.258,3.165,3.824,3.165,0.955,4.275,4.275,-1.000,False,True,40.00,80.00,0.00,70.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfHammer.asset|r1|o1","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfHammer.asset","Anchor Character","WolfHammer",1,1,HeldOut,False,False,81451600,16.00,60.00,12.00,0.02000,0.584791,0.875000,0.290209,False,True,False,2,True,True,"","TeamB",6.533,2.255,3.222,3.925,3.222,0.979,4.278,4.278,-1.000,False,True,40.00,80.00,0.00,70.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfRider.asset|r1|o0","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfRider.asset","Anchor Character","WolfRider",1,0,Development,False,False,1865748579,16.00,60.00,12.00,0.02000,0.729629,0.875000,0.145371,False,True,False,5,True,True,"","TeamB",4.095,0.241,1.944,2.246,1.944,0.717,4.336,4.336,-1.000,True,True,40.00,80.00,0.00,70.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfRider.asset|r1|o1","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfRider.asset","Anchor Character","WolfRider",1,1,Development,False,False,1848970960,16.00,60.00,12.00,0.02000,0.729629,0.875000,0.145371,False,True,False,6,True,True,"","TeamB",4.095,0.244,1.941,2.240,1.941,0.719,4.339,4.339,-1.000,True,True,40.00,80.00,0.00,70.00
+
+=== UNIT RESULTS ===
+Clan,Unit,IsSynthetic,SpawnCost,HP,Attack,CycleSeconds,DPS,StoppingRange,MoveSpeed,KBD,KBDPS,KBH,MaxTargets,MaxTargetsRatio,UtilityPower,AverageTerritoryShiftM,TerminalTerritoryShiftM,AverageCandidateAdvanceM,AverageOpponentAdvanceM,GoalDistanceM,GoalX,TimeTo25Pct,TimeTo50Pct,TimeTo75Pct,TimeToGoal,SurvivalSeconds,OpponentSurvivalSeconds,DamageDealt,DamageReceived,CandidateDeathRate,OpponentDeathRate,LegacyCombatDamage,LegacyCombatPredicted,Proactive,ProactivePredicted,PassiveGoalReached,PassiveGoalReachRate,PassiveAttackersEliminated,PassiveAttackerEliminationRate,PassiveTimeToGoal,PassiveTimeEquivalent,PassiveBaselineTimeEquivalent,PassiveIncomeGenerated,PassiveNetValue,PassiveIncrementalNetValue,PassivePredictedIncome,EmpiricalTerritoryPower,FormulaPredictedPower,FormulaError,ValueDiscrepancy,NormalizedTerminalTerritoryScore,ProactiveFixedHorizonProgressM,PassiveAdditionalDelaySeconds,PassiveBreakEvenIncomePerSecond,PassiveBreakEvenIsUpperBound,PassiveCensored,PassiveResultValid,PassivePredictedAdditionalDelaySeconds,ObjectiveTrainingProfile,ObjectiveHoldoutProfile
+"AnchorBaseline","Anchor Character",False,0,40.00,10.00,1.550,6.45,2.25,2.50,10.00,6.45,20.00,1,1.000,0.00,10.124,13.050,13.050,-12.580,34.000,8.296,3.596,7.987,-1.000,-1.000,15.07,15.07,38.66,40.00,1.000,0.000,0.9666,1.3863,2.4955,3.0164,True,1.000,False,0.000,20.787,20.787,14.190,103.935,103.935,32.984,114.179,1.00,1.00,0.00,1.00,1.000,2.496,6.597,0.000,False,False,True,8.646,False,False
+"Wolf Clan Stats","WolfRunner",False,0,20.00,8.00,1.550,5.16,2.25,5.50,5.00,3.23,10.00,1,1.000,0.00,6.425,7.494,7.494,-4.271,34.000,8.296,1.360,-1.000,-1.000,-1.000,5.12,5.12,12.00,20.00,1.000,0.000,0.3000,0.4997,0.5464,0.0000,True,1.000,False,0.000,17.120,17.120,14.190,85.601,85.601,14.650,92.543,0.32,0.39,0.07,0.32,0.319,0.546,2.930,0.000,False,False,True,4.318,False,False
+"Wolf Clan Stats","WolfHammer",False,0,80.00,20.00,2.667,7.50,3.90,1.75,20.00,7.50,60.00,100,100.000,0.00,13.266,18.605,18.605,-11.699,34.000,8.296,7.580,19.360,31.081,-1.000,35.41,9.82,132.84,80.00,1.000,1.000,3.3211,3.7070,8.0732,20.1936,True,1.000,False,0.000,40.651,40.651,14.190,203.254,203.254,132.303,150.839,2.26,3.22,0.96,2.26,2.257,8.073,26.461,0.000,False,False,True,15.978,False,False
+"Wolf Clan Stats","WolfRider",False,0,80.00,35.00,2.383,14.69,3.00,5.50,30.00,12.59,30.00,1,1.000,0.00,44.456,86.077,86.077,-7.761,34.000,8.296,1.840,5.790,9.730,11.130,37.73,7.69,241.82,80.00,1.000,1.000,6.0454,3.7213,16.6457,16.8353,True,1.000,False,0.000,30.931,30.931,14.190,154.653,154.653,83.702,151.199,5.15,5.54,0.39,5.15,5.147,16.646,16.740,0.000,False,False,True,16.050,False,False
+"Wolf Clan Stats","HoodGuy",False,0,40.00,15.00,1.450,10.34,10.50,4.00,5.00,3.45,20.00,1,1.000,0.00,3.863,3.922,3.922,-12.984,34.000,8.296,9.860,11.380,-1.000,-1.000,16.14,10.65,58.04,40.00,1.000,0.500,1.4511,2.6507,1.2905,4.5602,True,1.000,False,0.000,22.510,22.510,14.190,112.552,112.552,41.601,135.354,0.90,1.93,1.02,0.90,0.902,1.291,8.320,0.000,False,False,True,12.881,False,False
+"Wolf Clan Stats","WolfMage",False,0,100.00,25.00,2.967,8.43,12.00,3.00,0.00,0.00,70.00,1,1.000,0.00,20.395,35.688,35.688,-15.905,34.000,8.296,9.510,21.040,32.411,33.181,54.84,7.71,272.67,100.00,1.000,1.000,6.8168,4.0954,17.3444,15.9899,True,1.000,False,0.000,35.801,35.801,14.190,179.003,179.003,108.053,148.276,4.58,4.13,-0.45,4.58,4.583,17.344,21.610,0.000,False,False,True,15.465,False,False
+"SyntheticTraining","Synthetic_001",True,0,104.00,6.00,1.550,3.87,8.25,2.99,20.23,13.06,48.12,1,1.000,0.00,21.085,39.051,39.051,-7.969,34.000,8.296,9.290,18.320,30.351,48.541,60.00,16.31,139.48,80.00,0.000,1.000,3.8894,4.2977,19.9981,26.5513,True,1.000,False,0.000,33.901,33.901,14.190,169.503,169.503,98.552,177.680,2.99,4.12,1.14,2.99,2.986,19.998,19.710,0.000,False,False,True,21.346,False,True
+"SyntheticTraining","Synthetic_002",True,0,79.00,6.00,1.551,3.87,3.14,1.94,13.20,8.51,57.13,1,1.000,0.00,19.387,35.983,35.983,-7.979,34.000,8.296,5.940,17.240,23.620,43.791,48.76,19.08,95.34,79.00,1.000,1.000,2.3836,2.1505,15.5506,11.5660,True,1.000,False,0.000,27.010,27.010,14.190,135.052,135.052,64.101,131.086,2.07,1.90,-0.17,2.07,2.070,15.551,12.820,0.000,False,False,True,12.027,True,False
+"SyntheticTraining","Synthetic_003",True,0,42.00,21.00,1.623,12.94,2.21,1.48,11.20,6.90,21.85,1,1.000,0.00,7.370,14.495,14.495,-16.192,34.000,8.296,10.680,14.890,21.720,-1.000,20.38,8.82,68.28,42.00,1.000,1.000,1.7070,2.5331,2.5510,6.4199,True,1.000,False,0.000,24.740,24.740,14.190,123.702,123.702,52.751,129.167,1.26,1.51,0.25,1.26,1.258,2.551,10.550,0.000,False,False,True,11.643,True,False
+"SyntheticTraining","Synthetic_004",True,0,102.00,6.00,1.622,3.70,8.84,3.18,6.89,4.25,33.60,1,1.000,0.00,13.406,24.430,24.430,-9.367,34.000,8.296,10.410,30.401,41.961,-1.000,46.31,17.49,101.34,102.00,1.000,1.000,2.5336,3.4355,10.5195,15.2040,True,1.000,False,0.000,30.641,30.641,14.190,153.203,153.203,82.252,160.548,1.93,2.93,1.00,1.93,1.925,10.519,16.450,0.000,False,False,True,17.920,True,False
+"SyntheticTraining","Synthetic_005",True,0,28.00,17.00,1.584,10.73,8.51,1.53,24.16,15.25,23.15,1,1.000,0.00,18.698,33.619,33.619,-17.459,34.000,8.296,8.070,18.470,32.581,41.441,50.33,10.05,233.07,28.00,1.000,1.000,5.8267,3.8759,15.7634,9.0583,True,1.000,False,0.000,40.661,40.661,14.190,203.304,203.304,132.353,159.319,3.98,1.76,-2.22,3.98,3.979,15.763,26.471,0.000,False,False,True,17.674,True,False
+"SyntheticTraining","Synthetic_006",True,0,38.00,14.00,1.620,8.64,2.81,2.09,4.52,2.79,36.07,1,1.000,0.00,5.309,9.563,9.563,-6.181,34.000,8.296,9.560,12.520,-1.000,-1.000,12.69,9.27,47.79,38.00,1.000,0.500,1.1948,1.3881,1.1960,2.8323,True,1.000,False,0.000,22.030,22.030,14.190,110.152,110.152,39.201,107.895,0.87,1.04,0.17,0.87,0.869,1.196,7.840,0.000,False,False,True,7.389,False,True
+"SyntheticTraining","Synthetic_007",True,0,36.00,28.00,1.809,15.48,2.47,1.94,0.00,0.00,28.43,1,1.000,0.00,10.182,18.018,18.018,-14.664,34.000,8.296,7.470,10.710,13.860,17.000,18.35,6.48,77.03,36.00,1.000,1.000,1.9258,1.5676,3.1712,2.3894,True,1.000,False,0.000,22.060,22.060,14.190,110.302,110.302,39.351,106.618,1.45,1.10,-0.35,1.45,1.453,3.171,7.870,0.000,False,False,True,7.133,True,False
+"SyntheticTraining","Synthetic_008",True,0,65.00,9.00,1.558,5.78,2.82,5.18,10.00,6.42,27.08,1,1.000,0.00,20.818,39.897,39.897,-6.197,34.000,8.296,1.360,10.440,13.240,14.400,24.79,11.50,81.78,65.00,1.000,1.000,2.0445,1.5064,6.3664,4.7233,True,1.000,False,0.000,26.840,26.840,14.190,134.202,134.202,63.251,117.413,1.96,1.84,-0.11,1.96,1.955,6.366,12.650,0.000,False,False,True,9.292,True,False
+"SyntheticTraining","Synthetic_009",True,0,99.00,13.00,1.728,7.52,5.50,3.71,10.33,5.98,35.99,1,1.000,0.00,31.691,58.864,58.864,-13.174,34.000,8.296,5.390,7.470,12.590,19.530,47.37,9.63,161.73,99.00,1.000,1.000,4.0433,3.6959,19.4735,16.4274,True,1.000,False,0.000,30.621,30.621,14.190,153.103,153.103,82.152,154.067,3.47,4.03,0.56,3.47,3.468,19.474,16.430,0.000,False,False,True,16.623,True,False
+"SyntheticTraining","Synthetic_010",True,0,18.00,26.00,1.805,14.40,2.28,2.94,19.49,10.79,53.92,1,1.000,0.00,5.360,7.488,7.488,-4.083,34.000,8.296,2.340,-1.000,-1.000,-1.000,5.93,5.93,26.00,18.00,1.000,0.000,0.6500,0.8867,0.5303,1.1257,True,1.000,False,0.000,17.640,17.640,14.190,88.201,88.201,17.250,95.114,0.52,0.87,0.35,0.52,0.518,0.530,3.450,0.000,False,False,True,4.833,True,False
+"SyntheticTraining","Synthetic_011",True,0,37.00,19.00,1.837,10.35,2.21,3.47,6.38,3.48,9.43,1,1.000,0.00,5.021,8.817,8.817,-5.436,34.000,8.296,2.020,12.020,-1.000,-1.000,11.68,8.63,47.29,37.00,1.000,0.500,1.1823,1.5159,0.9989,2.0539,True,1.000,False,0.000,20.220,20.220,14.190,101.101,101.101,30.151,115.964,0.85,1.07,0.22,0.85,0.847,0.999,6.030,0.000,False,False,True,9.003,False,True
+"SyntheticTraining","Synthetic_012",True,0,50.00,8.00,1.670,4.79,9.28,2.96,6.04,3.62,20.87,1,1.000,0.00,7.274,14.794,14.794,-16.289,34.000,8.296,14.330,16.380,20.260,-1.000,26.82,12.18,75.03,50.00,1.000,1.000,1.8758,2.4219,3.2834,5.6793,True,1.000,False,0.000,23.910,23.910,14.190,119.552,119.552,48.601,140.201,1.36,1.52,0.16,1.36,1.360,3.283,9.720,0.000,False,False,True,13.850,True,False
+"SyntheticTraining","Synthetic_013",True,0,36.00,21.00,1.796,11.69,2.72,3.93,4.96,2.76,11.66,1,1.000,0.00,7.784,12.553,12.553,-5.363,34.000,8.296,1.730,9.400,10.940,-1.000,12.25,8.30,51.29,36.00,1.000,0.500,1.2823,1.5057,1.7432,1.9234,True,1.000,False,0.000,22.510,22.510,14.190,112.552,112.552,41.601,113.574,0.98,1.16,0.19,0.98,0.978,1.743,8.320,0.000,False,False,True,8.525,True,False
+"SyntheticTraining","Synthetic_014",True,0,59.00,10.00,1.493,6.70,5.75,5.30,4.80,3.21,39.62,1,1.000,0.00,16.914,28.276,28.276,-13.307,34.000,8.296,8.890,10.010,11.150,12.280,21.42,8.52,73.53,59.00,1.000,1.000,1.8383,1.6700,4.9754,4.4657,True,1.000,False,0.000,23.910,23.910,14.190,119.552,119.552,48.601,116.913,1.61,2.00,0.39,1.61,1.607,4.975,9.720,0.000,False,False,True,9.192,True,False
+"SyntheticTraining","Synthetic_015",True,0,52.00,18.00,1.554,11.58,2.75,1.69,13.78,8.87,15.04,1,1.000,0.00,21.359,40.315,40.315,-15.995,34.000,8.296,7.340,14.400,26.070,36.131,46.79,11.63,175.48,52.00,1.000,1.000,4.3871,3.5268,15.6823,9.9805,True,1.000,False,0.000,29.190,29.190,14.190,145.952,145.952,75.002,151.264,3.29,2.02,-1.27,3.29,3.294,15.682,15.000,0.000,False,False,True,16.063,True,False
+"SyntheticTraining","Synthetic_016",True,0,20.00,9.00,1.849,4.87,2.23,5.58,0.00,0.00,16.19,1,1.000,0.00,6.898,8.372,8.372,-3.402,34.000,8.296,1.300,-1.000,-1.000,-1.000,4.95,4.95,9.00,20.00,1.000,0.000,0.2250,0.3670,0.5667,0.0000,True,1.000,False,0.000,17.560,17.560,14.190,87.801,87.801,16.850,86.061,0.29,0.32,0.03,0.29,0.294,0.567,3.370,0.000,False,False,True,3.022,False,True

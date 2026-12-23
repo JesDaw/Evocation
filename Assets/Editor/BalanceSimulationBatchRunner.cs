@@ -13,6 +13,7 @@ public static class BalanceSimulationBatchRunner
     const string ScenePath = "Assets/Scenes/Utility/Balancing.unity";
     const string PendingKey = "Evocation.BalanceBatch.Pending";
     const string QuickKey = "Evocation.BalanceBatch.Quick";
+    const string ReactiveOnlyKey = "Evocation.BalanceBatch.ReactiveOnly";
     const string StartedKey = "Evocation.BalanceBatch.Started";
     static float _lastProgressLogTime;
 
@@ -37,7 +38,12 @@ public static class BalanceSimulationBatchRunner
         BeginRun(true);
     }
 
-    static void BeginRun(bool quickPreview)
+    public static void RunReactiveQuickPreview()
+    {
+        BeginRun(true, true);
+    }
+
+    static void BeginRun(bool quickPreview, bool reactiveOnly = false)
     {
         if (!Application.isBatchMode)
         {
@@ -48,6 +54,7 @@ public static class BalanceSimulationBatchRunner
 
         SessionState.SetBool(PendingKey, true);
         SessionState.SetBool(QuickKey, quickPreview);
+        SessionState.SetBool(ReactiveOnlyKey, reactiveOnly);
         SessionState.SetBool(StartedKey, false);
         EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
         EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
@@ -77,10 +84,13 @@ public static class BalanceSimulationBatchRunner
 
         if (!SessionState.GetBool(StartedKey, false))
         {
-            if (SessionState.GetBool(QuickKey, false)) ApplyQuickPreviewSettings(runner);
+            bool reactiveOnly = SessionState.GetBool(ReactiveOnlyKey, false);
+            if (reactiveOnly) ApplyReactiveQuickPreviewSettings(runner);
+            else if (SessionState.GetBool(QuickKey, false)) ApplyQuickPreviewSettings(runner);
             runner.diagnosticCsvFileName = "BalanceSimulationBatch_" + System.DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".csv";
             _lastProgressLogTime = Time.realtimeSinceStartup;
-            runner.StartSimulationSuite();
+            if (reactiveOnly) runner.StartReactiveValidationSuite();
+            else runner.StartSimulationSuite();
             SessionState.SetBool(StartedKey, true);
             return;
         }
@@ -94,9 +104,12 @@ public static class BalanceSimulationBatchRunner
             }
             return;
         }
-        if (runner.results == null || runner.results.Count == 0)
+        bool reactiveOnlyRun = SessionState.GetBool(ReactiveOnlyKey, false);
+        if (reactiveOnlyRun
+            ? runner.reactiveTrialResults == null || runner.reactiveTrialResults.Count == 0
+            : runner.results == null || runner.results.Count == 0)
         {
-            Fail("The simulation ended without any unit results. Check the log for runner configuration errors.");
+            Fail("The simulation ended without results. Check the log for runner configuration errors.");
             return;
         }
 
@@ -104,6 +117,16 @@ public static class BalanceSimulationBatchRunner
         Debug.Log("[BalanceBatch] Simulation and CSV export completed.");
         Cleanup();
         EditorApplication.Exit(0);
+    }
+
+    static void ApplyReactiveQuickPreviewSettings(BalanceSimulationRunner runner)
+    {
+        runner.AutoWireReferences();
+        runner.simulationTimeScale = 12f;
+        runner.reactiveTrialsPerPair = 1;
+        runner.reactiveUseAllPairs = false;
+        runner.reactiveIncludeSyntheticProfiles = false;
+        runner.reactiveSelectedPairs = BuildQuickPreviewPairs(runner);
     }
 
     static void ApplyQuickPreviewSettings(BalanceSimulationRunner runner)
@@ -115,7 +138,6 @@ public static class BalanceSimulationBatchRunner
         runner.maxAnchorsPerTrial = 8;
         runner.testBothOrientations = true;
         runner.reactiveTrialsPerPair = 1;
-        runner.reactiveTestBothOrientations = true;
         runner.reactiveUseAllPairs = false;
         runner.reactiveSelectedPairs = BuildQuickPreviewPairs(runner);
         runner.autoUpdateScriptableStats = false;
@@ -138,6 +160,7 @@ public static class BalanceSimulationBatchRunner
 
         if (units.Count < 2) return pairs;
         ScriptableStats anchor = runner.anchorUnit != null ? runner.anchorUnit : units[0];
+        pairs.Add(new BalanceSimulationRunner.ReactivePairing { teamA = anchor, teamB = anchor });
         int added = 0;
         foreach (ScriptableStats unit in units)
         {
@@ -161,6 +184,7 @@ public static class BalanceSimulationBatchRunner
         EditorApplication.update -= PollRunner;
         SessionState.SetBool(PendingKey, false);
         SessionState.SetBool(QuickKey, false);
+        SessionState.SetBool(ReactiveOnlyKey, false);
         SessionState.SetBool(StartedKey, false);
     }
 }

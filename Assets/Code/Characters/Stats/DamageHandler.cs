@@ -45,7 +45,9 @@ public class DamageHandler : MonoBehaviour
         }
 
         stats.LastHitPosition = sourcePosition;
-        stats._KnockBackHealth -= knockback_damage;
+        bool cpuIsAlreadyKnockedBack = IsCpuKnockedBack();
+        if (!cpuIsAlreadyKnockedBack)
+            stats._KnockBackHealth -= knockback_damage;
 
         Transform target = GetComponentInChildren<AnimationDrivenVFXController>()?.transform;
         if(target is not null &&ImpactParticleSpawner.Instance != null) ImpactParticleSpawner.Instance.PlaySmallImpactParticle(target.position, Vector3.one, Quaternion.identity);
@@ -58,7 +60,7 @@ public class DamageHandler : MonoBehaviour
             return;
         }
 
-        if (stats._KnockBackHealth <= 0) TriggerKnockback();
+        if (!cpuIsAlreadyKnockedBack && stats._KnockBackHealth <= 0) TriggerKnockback();
         
 
         if (gameObject.tag == "Player" && ActivePlayer.Instance.CurrentPlayer != gameObject && CameraControlSwitcher.Instance.FreeCamIsActive) StartCoroutine(PlayerDangerNotification.Instance.ActivateForTime(3f));
@@ -83,8 +85,20 @@ public class DamageHandler : MonoBehaviour
 
     private void TriggerKnockback()
     {
+        if (IsCpuKnockedBack())
+        {
+            stats._KnockBackHealth = stats._KnockBackMaxHealth;
+            return;
+        }
+
         stats.OnKnocked?.Invoke();
         stats._KnockBackHealth = stats._KnockBackMaxHealth;
+    }
+
+    bool IsCpuKnockedBack()
+    {
+        return TryGetComponent(out CpuStateManager stateManager) &&
+            stateManager.CurrentState == CpuStateManager.State.KnockBack;
     }
 
     public void Heal(float amount)
