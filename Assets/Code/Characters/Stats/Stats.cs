@@ -220,6 +220,10 @@ public class Stats : MonoBehaviour
 
     public void AlterKnockback(float amount, bool isEnemySource)
     {
+        if (TryGetComponent(out CpuStateManager cpuState) &&
+            cpuState.CurrentState == CpuStateManager.State.KnockBack)
+            return;
+
         _KnockBackHealth -= amount; // should this be - or + idk
 
         if (_KnockBackHealth <= 0f)
@@ -285,10 +289,17 @@ public class Stats : MonoBehaviour
         float effectiveDelta = deltaTime * _CastSpeedMultiplier;
         for (int i = 0; i < _ActionCooldownTimers.Count; i++)
         {
-            if (_ActionCooldownTimers[i] > 0f)
+            float previous = _ActionCooldownTimers[i];
+            if (previous > 0f)
+            {
                 _ActionCooldownTimers[i] -= effectiveDelta;
+                if (previous > 0f && _ActionCooldownTimers[i] <= 0f)
+                    OnActionCooldownReady?.Invoke(this, i);
+            }
         }
     }
+
+    public System.Action<Stats, int> OnActionCooldownReady;
 }
 
 [System.Serializable]

@@ -1,90 +1,102 @@
-using System.Collections;
 using UnityEngine;
 
 public class CpuKnockBackState : CpuBaseState
 {
-    Rigidbody2D rb;
-    Stats _Stats;
-    bool _Knocked;
+    readonly Rigidbody2D _body;
+    readonly Stats _stats;
+    float _elapsed;
+    float _duration;
+    float _slideDirection;
+    float _originalAnimatorSpeed = 1f;
+
     public CpuKnockBackState(CpuStateManager context) : base(context)
     {
-        _context = context;
-        _Stats = _context._Stats;
-        rb = _Stats.gameObject.GetComponent<Rigidbody2D>();
+        _stats = context._Stats;
+        _body = context._Body != null ? context._Body : _stats.GetComponent<Rigidbody2D>();
     }
 
     public override void EnterState()
     {
-        _context._Animator.SetBool("IsAttacking", false);
-        _context._Animator.SetBool("IsRunning", false);
-        _context._Animator.Play("Knockback", 0, 0f);
-        _context._Animator.SetBool("IsKnockback", true);
-        rb.constraints &= ~RigidbodyConstraints2D.FreezePositionX;
-        rb.constraints = RigidbodyConstraints2D.FreezeRotation;
-        ApplyKnockback();
+        _elapsed = 0f;
+        _duration = Mathf.Max(0.01f, _context._ScrStats._CpuKnockBackDuration);
+        _slideDirection = GetDirectionAwayFromLastAttacker();
+
+        FaceOppositeSlideDirection();
+
+        Animator animator = _context._Animator;
+        if (animator != null)
+        {
+            _originalAnimatorSpeed = animator.speed;
+            animator.SetBool("IsAttacking", false);
+            animator.SetBool("IsRunning", false);
+            animator.SetBool("IsKnockback", true);
+            animator.Play("Knockback", 0, 0f);
+            animator.Update(0f);
+
+            float clipDuration = animator.GetCurrentAnimatorStateInfo(0).length;
+            animator.speed = clipDuration > 0f ? clipDuration / _duration : _originalAnimatorSpeed;
+        }
+
+        if (_body != null)
+        {
+            _body.constraints = RigidbodyConstraints2D.FreezeRotation;
+            _body.linearVelocity = new Vector2(0f, Mathf.Min(0f, _body.linearVelocity.y));
+        }
     }
 
     public override void UpdateState()
     {
-        BackOnGround();
+        _stats.TickActionCooldowns(Time.deltaTime);
+
+        _elapsed += Time.deltaTime;
+        float normalizedTime = Mathf.Clamp01(_elapsed / _duration);
+        float speed = _context._ScrStats.GetCpuKnockBackSpeed(normalizedTime);
+
+        if (_body != null)
+            _body.linearVelocity = new Vector2(_slideDirection * speed, _body.linearVelocity.y);
+
+        if (_elapsed >= _duration)
+            ExitState();
     }
 
     public override void ExitState()
     {
-        _context._Animator.SetBool("IsKnockback", false);
-        if (_Stats._IsDead)
+        if (_body != null)
+            _body.linearVelocity = new Vector2(0f, _body.linearVelocity.y);
+
+        if (_context._Animator != null)
+        {
+            _context._Animator.SetBool("IsKnockback", false);
+            _context._Animator.speed = _originalAnimatorSpeed;
+        }
+
+        _stats._KnockBackHealth = _stats._KnockBackMaxHealth;
+
+        if (_stats._IsDead)
         {
             _context.gameObject.SetActive(false);
             Object.Destroy(_context.gameObject);
-            
+            return;
         }
-        else
-        {
-            //reset _KnockBackHealth
-            _context.UpdateCurrentState(CpuStateManager.State.Move);
-        }
+
+        _context.UpdateCurrentState(CpuStateManager.State.Move);
     }
 
-    void ApplyKnockback()
+    float GetDirectionAwayFromLastAttacker()
     {
-        if (rb != null)
-        {
-            float knockbackDir = _context._Stats._Enemy ? 1f : -1f;
-            
-            // Use the angle from our new physics-based stats
-            float angleRad = _context._ScrStats._KnockBackAngle * Mathf.Deg2Rad;
-            float force = _context._ScrStats._KnockBackVelocity;
+        float deltaX = _context.transform.position.x - _stats.LastHitPosition.x;
+        if (Mathf.Abs(deltaX) > 0.001f)
+            return Mathf.Sign(deltaX);
 
-            // Calculate X and Y force based on the angle
-            float forceX = Mathf.Cos(angleRad) * force * knockbackDir;
-            float forceY = Mathf.Sin(angleRad) * force;
-
-            Vector2 knockbackVector = new Vector2(forceX, forceY);
-            
-            rb.linearVelocity = Vector2.zero;
-            rb.AddForce(knockbackVector, ForceMode2D.Impulse);
-            _Knocked = true;
-        }
+        float currentForward = CpuStateManager.GetHorizontalMovementDirection(_context.transform);
+        return currentForward == 0f ? 1f : -Mathf.Sign(currentForward);
     }
 
-    void BackOnGround()
+    void FaceOppositeSlideDirection()
     {
-        if (!_Knocked) return;
-        
-        if (rb.linearVelocity.y > 0) return;
-        
-        Collider2D collider = rb.GetComponent<Collider2D>();
-        if (collider == null) return;
-        
-        Vector2 rayOrigin = new Vector2(collider.bounds.center.x, collider.bounds.min.y);
-        float rayDistance = collider.bounds.extents.y + 0.1f;
-        
-        RaycastHit2D groundCheck = Physics2D.Raycast(rayOrigin, Vector2.down, rayDistance, LayerMask.GetMask("Ground/TopLane", "Ground/MidLane", "Ground/BotLane"));
-        
-        if (groundCheck.collider != null)
-        {
-            ExitState();
-        }
+        // CPU forward is the negative local-right axis. A 0/180 degree yaw keeps
+        // its forward axis pointed against the lane direction of the slide.
+        float yaw = _slideDirection > 0f ? 0f : 180f;
+        _context.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
     }
 }
-

@@ -34,6 +34,10 @@ public class ScriptableStats : ScriptableObject
     [Header("Knockback Physics")]
     public float _KnockBackVelocity = 10f;
     public float _KnockBackAngle = 45f;
+    [Header("CPU Knockback Slide")]
+    [Min(0f)] public float _CpuKnockBackDuration = 0.35f;
+    [Tooltip("Speed in world units per second over normalized slide time. If empty, the legacy KnockBackVelocity is used as a constant speed.")]
+    public AnimationCurve _CpuKnockBackSpeedCurve;
 
     [Header("Combat Actions")]
     [FormerlySerializedAs("combatActions")]
@@ -122,6 +126,14 @@ public class ScriptableStats : ScriptableObject
     public float ExpCostMultiplier { get => levelProgression.ExpCostMultiplier; set => levelProgression.ExpCostMultiplier = value; }
 
     public float TryLevelUp(float xp) => levelProgression.TryLevelUp(xp);
+
+    public float GetCpuKnockBackSpeed(float normalizedTime)
+    {
+        if (_CpuKnockBackSpeedCurve == null || _CpuKnockBackSpeedCurve.length == 0)
+            return Mathf.Max(0f, _KnockBackVelocity);
+
+        return Mathf.Max(0f, _CpuKnockBackSpeedCurve.Evaluate(Mathf.Clamp01(normalizedTime)));
+    }
 
 #if UNITY_EDITOR
     private static BalanceConfig _cachedConfig;

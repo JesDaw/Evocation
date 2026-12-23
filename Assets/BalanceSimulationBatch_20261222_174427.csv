@@ -1,0 +1,216 @@
+﻿=== TERRITORY-CONTROL BALANCE SIMULATION ===
+Parameter,Value
+Export Timestamp,"2026-12-22 17:44:33"
+Real-World Run Time (s),6.06
+Anchor Unit,"Anchor Character"
+Effective Cost Per Anchor Equivalent,1.00
+Anchor Mirror Baseline Score,2.359
+Repeats Per Unit,1
+Synthetic Training Enabled,True
+Synthetic Training Unit Count,100
+Inter-Wave March Window (s),2.50
+Wave Reinforcement Distance (m),16.00
+Wave Escalation Per Wave,0.18
+Anchor Spawn Distance Jitter (m),4.00
+Anchor Stat Jitter Fraction,0.20
+Far Spawn Trial Chance,0.25
+Far Spawn Extra Distance (m),25.00
+Maximum Trial Duration (s),60.00
+Max Anchors Per Trial,20
+Territory Ground Weight Per 10m,0.35
+Simulation Time Scale,12.00
+Fixed Delta Time,0.02000
+Stall Trials Enabled,True
+Stall Income Per Second,5.000
+Stall Trial Duration,60.00
+Stall Incoming Anchor Count,8
+Stall Wave Interval Seconds,5.000
+Stall Primary Score,Incremental Net Value = (defended time equivalent - no-defender arrival time) * income rate - unit cost
+Stall Break Even Rate,unit cost / additional delay (upper bound if defender prevents breach through horizon)
+Ground Objective Score,clamped forward progress integrated over fixed trial horizon; no credit after death; real movement continues after last gauntlet wave
+Ground Regression Target,log(1 + ground objective meters) to include zero-progress trials
+Individual MaxTargets Regression,Disabled (AOE requires multiple enemies)
+Stall Goal Tolerance,0.150
+Reactive 1v1 Trials Enabled,True
+Reactive Pair Selection,SelectedPairs
+Reactive Include Synthetic Profiles,False
+Reactive Trials Per Pair,1
+Reactive Test Both Orientations,True
+Reactive Include Identical-Unit Mirrors,True
+Reactive Roster Scope,Authored ScriptableStats assets; synthetic profiles are excluded so flagged cases remain replayable
+Reactive Replay Time Scale,1.50
+Reactive Trial Duration Seconds,60.00
+Reactive Starting Separation,16.00
+Reactive Valid Trial Count,8
+Reactive Flagged Outlier Count,8
+Reactive Holdout Stride,5
+Reactive Margin Tolerance,0.0500
+Reactive Duration Relative Tolerance,5.00 %
+Reactive Duration Absolute Tolerance Seconds,0.250
+Reactive Required Within Tolerance Rate,90.00 %
+Reactive Held-Out Valid Margin Trials,4
+Reactive Held-Out Margin Within Tolerance Rate,0.500000
+Reactive Held-Out Valid Duration Trials,4
+Reactive Held-Out Duration Within Tolerance Rate,0.000000
+Reactive Held-Out Winner Accuracy Rate,1.000000
+Reactive Held-Out False-Safe Count,0
+Reactive Held-Out Margin MAE,0.145105
+Reactive Held-Out Margin RMSE,0.205209
+Reactive Held-Out Margin P95,0.290209
+Reactive Held-Out Margin Worst,0.290209
+Reactive Held-Out Duration MAE Seconds,1.627125
+Reactive Held-Out Duration P95 Seconds,2.258442
+Reactive Held-Out Unique Margin Matchups,2
+Reactive Held-Out Unique Duration Matchups,2
+Reactive Held-Out Margin Matchup Pass Rate,0.500000
+Reactive Held-Out Duration Matchup Pass Rate,0.000000
+Reactive Accuracy Gate,At least 90 % of independent held-out trials within configured tolerance; R-squared is diagnostic only
+Reactive Margin Gate Result,NOT MET
+Reactive Duration Gate Result,NOT MET
+Objective Validation Method,Fit only designated synthetic training profiles; evaluate real roster and withheld synthetic profiles separately
+Objective Synthetic Train Profiles,0
+Objective Withheld Synthetic Profiles,0
+Synthetic Holdout Stride,5
+Raw Combat Move Coefficient,0.000000
+Raw Ground Move Coefficient,0.000000
+Raw Stall Move Coefficient,0.000000
+
+=== LEGACY COMPOSITE MODEL ELASTICITIES ===
+Parameter,Value
+Scale Constant,1.000000
+e_Health,0.744647
+e_DPS,0.973278
+e_Range,0.438247
+e_MoveSpeed,0.100000
+e_KBD,1.105733
+e_KBH,0.050000
+e_MaxTargets,0.000000
+
+=== LEGACY_COMBAT_DAMAGE OBJECTIVE MODEL ELASTICITIES ===
+Parameter,Value
+ScaleConstant,0.000000
+e_Health,0.000000
+e_DPS,0.000000
+e_Range,0.000000
+e_MoveSpeed,0.000000
+e_KBD,0.000000
+e_KBH,0.000000
+e_MaxTargets,0.000000
+R_Squared,0.000000
+
+=== PROACTIVE OBJECTIVE MODEL ELASTICITIES ===
+Parameter,Value
+ScaleConstant,0.000000
+e_Health,0.000000
+e_DPS,0.000000
+e_Range,0.000000
+e_MoveSpeed,0.000000
+e_KBD,0.000000
+e_KBH,0.000000
+e_MaxTargets,0.000000
+R_Squared,0.000000
+
+=== PASSIVE_ADDITIONAL_DELAY_SHIFTED OBJECTIVE MODEL ELASTICITIES ===
+Parameter,Value
+ScaleConstant,0.000000
+e_Health,0.000000
+e_DPS,0.000000
+e_Range,0.000000
+e_MoveSpeed,0.000000
+e_KBD,0.000000
+e_KBH,0.000000
+e_MaxTargets,0.000000
+R_Squared,0.000000
+Reactive 1v1 Held-Out R-Squared,0.779993
+Proactive Held-Out R-Squared,0.000000
+Passive Held-Out R-Squared,0.000000
+Legacy Combat Damage Held-Out R-Squared,0.000000
+Proactive Synthetic Holdout R-Squared,0.000000
+Passive Synthetic Holdout R-Squared,0.000000
+Reactive 1v1 Health-Margin R-Squared,0.779993
+Objective R2 Scale,Log of positive regression target; -999 means undefined or insufficient independent data; other negative R2 means poor fit
+Synthetic Training R-Squared,0.893727
+Held-Out Real Roster R-Squared (Anchor Excluded),0.920084
+
+=== REACTIVE 1V1 TRIALS (A negative, B positive; timeouts excluded from accuracy) ===
+CaseId,TeamAAssetPath,TeamBAssetPath,TeamA,TeamB,Repeat,Orientation,Split,IsReplay,HoldoutUsedForDebugging,RandomSeed,StartingSeparation,TrialTimeLimitSeconds,SimulationTimeScale,FixedDeltaTime,PredictedHealthMargin,ActualHealthMargin,AbsolutePredictionError,MarginWithinTolerance,PredictedWinnerCorrect,FalseSafePrediction,AccuracyRank,FlaggedForInspection,ValidForAccuracy,InvalidReason,Outcome,PredictedDurationSeconds,DurationPredictionErrorSeconds,SecondsToFirstAttackState,TeamASecondsToAttackState,TeamBSecondsToAttackState,SecondsFromFirstAttackToFirstDamage,SecondsFromFirstAttackToResolution,TeamADeathSecondsFromFirstAttack,TeamBDeathSecondsFromFirstAttack,DurationWithinTolerance,ValidForDuration,TeamAInitialHP,TeamBInitialHP,TeamARemainingHP,TeamBRemainingHP
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Anchor Character.asset|r1|o0","Assets/Characters/Anchor Character.asset","Assets/Characters/Anchor Character.asset","Anchor Character","Anchor Character",1,0,HeldOut,False,False,961004041,16.00,60.00,12.00,0.02000,0.000000,0.000000,0.000000,True,True,False,7,True,True,"","Draw",7.400,1.115,8.105,8.105,8.105,1.355,8.515,8.515,8.515,False,True,40.00,40.00,0.00,0.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Anchor Character.asset|r1|o1","Assets/Characters/Anchor Character.asset","Assets/Characters/Anchor Character.asset","Anchor Character","Anchor Character",1,1,HeldOut,False,False,944226422,16.00,60.00,12.00,0.02000,0.000000,0.000000,0.000000,True,True,False,8,True,True,"","Draw",7.400,0.878,3.062,3.062,3.062,1.338,8.278,8.278,8.278,False,True,40.00,40.00,0.00,0.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfRunner.asset|r1|o0","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfRunner.asset","Anchor Character","WolfRunner",1,0,Development,False,False,1122662795,16.00,60.00,12.00,0.02000,-0.600000,-0.800000,0.200000,False,True,False,3,True,True,"","TeamA",3.700,0.283,2.003,2.003,2.003,1.337,3.417,-1.000,3.417,False,True,40.00,20.00,32.00,0.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfRunner.asset|r1|o1","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfRunner.asset","Anchor Character","WolfRunner",1,1,Development,False,False,1105885176,16.00,60.00,12.00,0.02000,-0.600000,-0.800000,0.200000,False,True,False,4,True,True,"","TeamA",3.700,0.301,1.981,1.981,1.981,1.339,3.399,-1.000,3.399,False,True,40.00,20.00,32.00,0.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfHammer.asset|r1|o0","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfHammer.asset","Anchor Character","WolfHammer",1,0,HeldOut,False,False,98229219,16.00,60.00,12.00,0.02000,0.584791,0.875000,0.290209,False,True,False,1,True,True,"","TeamB",6.533,2.257,3.164,3.824,3.164,0.956,4.276,4.276,-1.000,False,True,40.00,80.00,0.00,70.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfHammer.asset|r1|o1","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfHammer.asset","Anchor Character","WolfHammer",1,1,HeldOut,False,False,81451600,16.00,60.00,12.00,0.02000,0.584791,0.875000,0.290209,False,True,False,2,True,True,"","TeamB",6.533,2.258,3.185,3.840,3.185,0.955,4.275,4.275,-1.000,False,True,40.00,80.00,0.00,70.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfRider.asset|r1|o0","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfRider.asset","Anchor Character","WolfRider",1,0,Development,False,False,1865748579,16.00,60.00,12.00,0.02000,0.729629,0.875000,0.145371,False,True,False,5,True,True,"","TeamB",4.095,0.244,1.980,2.286,1.980,0.720,4.340,4.340,-1.000,True,True,40.00,80.00,0.00,70.00
+"Assets/Characters/Anchor Character.asset|Assets/Characters/Wolf Pack/Stats/WolfRider.asset|r1|o1","Assets/Characters/Anchor Character.asset","Assets/Characters/Wolf Pack/Stats/WolfRider.asset","Anchor Character","WolfRider",1,1,Development,False,False,1848970960,16.00,60.00,12.00,0.02000,0.729629,0.875000,0.145371,False,True,False,6,True,True,"","TeamB",4.095,0.241,1.944,2.240,1.944,0.736,4.336,4.336,-1.000,True,True,40.00,80.00,0.00,70.00
+
+=== REACTIVE INSPECTION NOTES ===
+CaseId,InspectionNotes
+
+=== UNIT RESULTS ===
+Clan,Unit,IsSynthetic,SpawnCost,HP,Attack,CycleSeconds,DPS,StoppingRange,MoveSpeed,KBD,KBDPS,KBH,MaxTargets,MaxTargetsRatio,UtilityPower,AverageTerritoryShiftM,TerminalTerritoryShiftM,AverageCandidateAdvanceM,AverageOpponentAdvanceM,GoalDistanceM,GoalX,TimeTo25Pct,TimeTo50Pct,TimeTo75Pct,TimeToGoal,SurvivalSeconds,OpponentSurvivalSeconds,DamageDealt,DamageReceived,CandidateDeathRate,OpponentDeathRate,LegacyCombatDamage,LegacyCombatPredicted,Proactive,ProactivePredicted,PassiveGoalReached,PassiveGoalReachRate,PassiveAttackersEliminated,PassiveAttackerEliminationRate,PassiveTimeToGoal,PassiveTimeEquivalent,PassiveBaselineTimeEquivalent,PassiveIncomeGenerated,PassiveNetValue,PassiveIncrementalNetValue,PassivePredictedIncome,EmpiricalTerritoryPower,FormulaPredictedPower,FormulaError,ValueDiscrepancy,NormalizedTerminalTerritoryScore,ProactiveFixedHorizonProgressM,PassiveAdditionalDelaySeconds,PassiveBreakEvenIncomePerSecond,PassiveBreakEvenIsUpperBound,PassiveCensored,PassiveResultValid,PassivePredictedAdditionalDelaySeconds,ObjectiveTrainingProfile,ObjectiveHoldoutProfile
+"AnchorBaseline","Anchor Character",False,30,40.00,10.00,0.450,22.22,2.25,2.50,10.00,22.22,20.00,1,0.000,0.00,11.556,22.501,22.501,-10.949,0.000,0.000,0.000,0.000,0.000,0.000,22.03,12.54,62.88,40.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,30.00,30.00,0.00,0.00,1.000,0.000,0.000,0.000,False,False,False,0.000,False,False
+"Wolf Clan Stats","WolfRunner",False,10,20.00,8.00,0.450,17.78,2.25,5.50,5.00,11.11,10.00,1,0.000,0.00,6.475,7.446,7.446,-4.210,0.000,0.000,0.000,0.000,0.000,0.000,5.18,5.18,12.00,20.00,1.000,0.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,8.86,12.31,3.45,-1.14,0.295,0.000,0.000,0.000,False,False,False,0.000,False,False
+"Wolf Clan Stats","WolfHammer",False,55,80.00,20.00,0.650,30.77,3.00,1.75,20.00,30.77,60.00,10,0.000,0.00,13.913,20.336,20.336,-10.848,0.000,0.000,0.000,0.000,0.000,0.000,36.21,10.21,132.84,80.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,63.77,103.16,39.39,8.77,2.126,0.000,0.000,0.000,False,False,False,0.000,False,False
+"Wolf Clan Stats","WolfRider",False,65,80.00,35.00,1.050,33.33,3.00,5.50,30.00,28.57,30.00,1,0.000,0.00,44.774,86.145,86.145,-7.634,0.000,0.000,0.000,0.000,0.000,0.000,38.15,7.66,241.82,80.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,143.27,142.69,-0.58,78.27,4.776,0.000,0.000,0.000,False,False,False,0.000,False,False
+"Wolf Clan Stats","HoodGuy",False,20,40.00,15.00,1.450,10.34,10.50,4.00,5.00,3.45,20.00,1,0.000,0.00,3.952,3.861,3.861,-13.027,0.000,0.000,0.000,0.000,0.000,0.000,16.08,10.48,58.04,40.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,25.08,22.71,-2.37,5.08,0.836,0.000,0.000,0.000,False,False,False,0.000,False,False
+"Wolf Clan Stats","WolfMage",False,50,100.00,25.00,1.050,23.81,12.00,3.00,0.00,0.00,70.00,1,0.000,0.00,20.199,35.433,35.433,-15.955,0.000,0.000,0.000,0.000,0.000,0.000,55.44,7.82,260.17,100.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,122.46,91.54,-30.92,72.46,4.082,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_001",True,30,104.00,6.00,0.450,13.35,8.25,2.99,20.23,45.00,48.12,1,0.000,0.00,20.758,35.180,35.180,-6.234,0.000,0.000,0.000,0.000,0.000,0.000,60.00,16.63,139.48,80.00,0.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,80.97,96.79,15.82,50.97,2.699,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_002",True,30,79.00,6.00,0.451,13.31,3.14,1.94,13.20,29.28,57.13,1,0.000,0.00,19.327,35.781,35.781,-7.986,0.000,0.000,0.000,0.000,0.000,0.000,49.73,19.55,95.34,79.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,57.49,40.19,-17.30,27.49,1.916,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_003",True,30,42.00,21.00,0.523,40.17,2.21,1.48,11.20,21.42,21.85,1,0.000,0.00,10.674,17.942,17.942,-7.407,0.000,0.000,0.000,0.000,0.000,0.000,24.07,9.92,89.28,42.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,45.22,53.66,8.44,15.22,1.507,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_004",True,30,102.00,6.00,0.522,11.50,8.84,3.18,6.89,13.21,33.60,1,0.000,0.00,13.218,23.845,23.845,-9.462,0.000,0.000,0.000,0.000,0.000,0.000,47.23,17.87,101.34,102.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,53.26,53.09,-0.17,23.26,1.775,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_005",True,30,28.00,17.00,0.484,35.09,8.51,1.53,24.16,49.88,23.15,1,0.000,0.00,18.750,33.568,33.568,-17.468,0.000,0.000,0.000,0.000,0.000,0.000,51.23,10.17,233.07,28.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,110.71,93.15,-17.56,80.71,3.690,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_006",True,30,38.00,14.00,0.520,26.90,2.81,2.09,4.52,8.69,36.07,1,0.000,0.00,5.589,9.620,9.620,-6.148,0.000,0.000,0.000,0.000,0.000,0.000,12.46,9.00,47.79,38.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,24.22,30.74,6.52,-5.78,0.807,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_007",True,30,36.00,28.00,0.709,39.49,2.47,1.94,0.00,0.00,28.43,1,0.000,0.00,10.312,18.178,18.178,-14.680,0.000,0.000,0.000,0.000,0.000,0.000,18.51,6.54,77.03,36.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,40.51,32.05,-8.46,10.51,1.350,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_008",True,30,65.00,9.00,0.458,19.65,2.82,5.18,10.00,21.84,27.08,1,0.000,0.00,20.547,39.625,39.625,-6.065,0.000,0.000,0.000,0.000,0.000,0.000,25.36,11.87,81.78,65.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,54.26,45.99,-8.27,24.26,1.809,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_009",True,30,99.00,13.00,0.628,20.69,5.50,3.71,10.33,16.44,35.99,1,0.000,0.00,31.361,58.157,58.157,-13.290,0.000,0.000,0.000,0.000,0.000,0.000,47.60,9.76,161.73,99.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,96.12,84.86,-11.26,66.12,3.204,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_010",True,30,18.00,26.00,0.705,36.86,2.28,2.94,19.49,27.63,53.92,1,0.000,0.00,11.341,21.332,21.332,-11.135,0.000,0.000,0.000,0.000,0.000,0.000,11.68,5.97,47.59,18.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,30.62,36.68,6.06,0.62,1.021,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_011",True,30,37.00,19.00,0.737,25.80,2.21,3.47,6.38,8.66,9.43,1,0.000,0.00,5.345,10.296,10.296,-5.326,0.000,0.000,0.000,0.000,0.000,0.000,12.92,9.86,37.79,37.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,20.64,27.04,6.41,-9.36,0.688,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_012",True,30,50.00,8.00,0.570,14.04,9.28,2.96,6.04,10.60,20.87,1,0.000,0.00,7.276,14.766,14.766,-16.326,0.000,0.000,0.000,0.000,0.000,0.000,27.38,12.48,75.03,50.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,37.83,36.05,-1.78,7.83,1.261,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_013",True,30,36.00,21.00,0.696,30.17,2.72,3.93,4.96,7.13,11.66,1,0.000,0.00,7.788,12.530,12.530,-5.325,0.000,0.000,0.000,0.000,0.000,0.000,12.54,8.54,51.29,36.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,27.21,32.82,5.61,-2.79,0.907,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_014",True,30,59.00,10.00,0.393,25.43,5.75,5.30,4.80,12.20,39.62,1,0.000,0.00,16.946,28.086,28.086,-13.384,0.000,0.000,0.000,0.000,0.000,0.000,21.86,8.71,73.53,59.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,44.61,62.94,18.33,14.61,1.487,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_015",True,30,52.00,18.00,0.454,39.66,2.75,1.69,13.78,30.35,15.04,1,0.000,0.00,21.264,40.045,40.045,-16.062,0.000,0.000,0.000,0.000,0.000,0.000,47.39,11.80,175.48,52.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,91.53,75.56,-15.97,61.53,3.051,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_016",True,30,20.00,9.00,0.749,12.01,2.23,5.58,0.00,0.00,16.19,1,0.000,0.00,6.926,8.360,8.360,-3.418,0.000,0.000,0.000,0.000,0.000,0.000,5.07,5.07,9.00,20.00,1.000,0.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,8.18,6.71,-1.48,-21.82,0.273,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_017",True,30,20.00,5.00,0.402,12.42,2.28,2.98,9.00,22.37,26.51,1,0.000,0.00,5.106,6.428,6.428,-5.134,0.000,0.000,0.000,0.000,0.000,0.000,5.82,5.82,10.00,20.00,1.000,0.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,7.51,10.31,2.80,-22.49,0.250,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_018",True,30,100.00,28.00,0.608,46.06,7.59,3.99,15.63,25.70,26.07,1,0.000,0.00,46.918,90.624,90.624,-13.612,0.000,0.000,0.000,0.000,0.000,0.000,54.53,5.13,323.92,100.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,178.20,252.31,74.11,148.20,5.940,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_019",True,30,50.00,6.00,0.426,14.07,2.85,3.53,8.06,18.90,31.25,1,0.000,0.00,8.102,16.070,16.070,-3.304,0.000,0.000,0.000,0.000,0.000,0.000,19.05,15.92,43.79,50.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,26.21,24.93,-1.28,-3.79,0.874,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_020",True,30,87.00,6.00,0.436,13.77,2.14,4.22,20.90,47.95,52.33,1,0.000,0.00,26.876,51.575,51.575,-3.468,0.000,0.000,0.000,0.000,0.000,0.000,33.29,16.91,64.53,87.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,54.05,51.45,-2.60,24.05,1.802,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_021",True,30,21.00,17.00,0.454,37.45,2.37,3.70,0.00,0.00,12.17,1,0.000,0.00,10.594,20.989,20.989,-10.707,0.000,0.000,0.000,0.000,0.000,0.000,12.90,7.65,46.84,21.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,30.13,20.46,-9.67,0.13,1.004,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_022",True,30,61.00,26.00,0.506,51.38,2.65,2.09,12.95,25.60,17.96,1,0.000,0.00,23.331,43.772,43.772,-14.542,0.000,0.000,0.000,0.000,0.000,0.000,39.82,8.99,190.98,61.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,99.72,106.27,6.55,69.72,3.324,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_023",True,30,97.00,6.00,0.718,8.36,2.50,1.60,20.88,29.10,10.51,1,0.000,0.00,12.719,18.452,18.452,-15.381,0.000,0.000,0.000,0.000,0.000,0.000,59.24,25.08,84.49,90.50,0.500,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,44.73,28.36,-16.37,14.73,1.491,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_024",True,30,34.00,9.00,0.651,13.82,10.02,3.15,17.75,27.25,29.35,1,0.000,0.00,9.630,18.224,18.224,-14.649,0.000,0.000,0.000,0.000,0.000,0.000,30.53,12.96,90.78,34.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,45.97,40.90,-5.08,15.97,1.532,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_025",True,30,20.00,8.00,0.468,17.10,6.01,5.74,24.63,52.64,10.01,1,0.000,0.00,25.343,39.029,39.029,-8.974,0.000,0.000,0.000,0.000,0.000,0.000,31.62,11.92,89.53,20.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,56.99,34.48,-22.52,26.99,1.900,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_026",True,30,94.00,9.00,0.442,20.37,6.30,2.82,17.83,40.35,11.35,1,0.000,0.00,14.596,17.512,17.512,-15.902,0.000,0.000,0.000,0.000,0.000,0.000,47.81,14.19,137.34,94.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,63.99,104.32,40.34,33.99,2.133,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_027",True,30,90.00,17.00,0.547,31.07,5.71,2.25,6.10,11.16,42.79,1,0.000,0.00,21.890,41.836,41.836,-14.303,0.000,0.000,0.000,0.000,0.000,0.000,44.96,10.75,173.73,90.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,91.83,99.21,7.38,61.83,3.061,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_028",True,30,32.00,24.00,0.711,33.75,5.18,4.54,12.12,17.04,20.29,1,0.000,0.00,24.982,46.050,46.050,-6.465,0.000,0.000,0.000,0.000,0.000,0.000,23.07,7.10,120.84,32.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,73.26,59.63,-13.63,43.26,2.442,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_029",True,30,101.00,7.00,0.515,13.58,6.61,3.03,0.00,0.00,48.24,1,0.000,0.00,8.833,17.779,17.779,-12.956,0.000,0.000,0.000,0.000,0.000,0.000,31.15,14.85,75.28,101.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,39.60,40.40,0.80,9.60,1.320,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_030",True,30,45.00,21.00,0.505,41.57,4.73,1.53,8.01,15.85,56.13,1,0.000,0.00,12.332,22.309,22.309,-9.392,0.000,0.000,0.000,0.000,0.000,0.000,27.39,9.09,116.34,45.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,58.34,76.58,18.24,28.34,1.945,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_031",True,30,22.00,5.00,0.490,10.20,3.34,2.78,4.18,8.52,15.74,1,0.000,0.00,4.109,2.853,2.853,-8.661,0.000,0.000,0.000,0.000,0.000,0.000,8.70,8.70,15.00,22.00,1.000,0.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,7.51,8.37,0.86,-22.49,0.250,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_032",True,30,21.00,6.00,0.749,8.01,5.51,1.83,3.43,4.58,39.30,1,0.000,0.00,3.165,3.494,3.494,-8.036,0.000,0.000,0.000,0.000,0.000,0.000,8.88,8.88,12.00,21.00,1.000,0.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,6.68,7.59,0.92,-23.32,0.223,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_033",True,30,50.00,14.00,0.710,19.71,2.10,3.06,18.39,25.89,22.47,1,0.000,0.00,8.565,15.822,15.822,-2.218,0.000,0.000,0.000,0.000,0.000,0.000,15.14,12.00,40.79,50.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,24.88,38.40,13.51,-5.12,0.829,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_034",True,30,75.00,6.00,0.733,8.18,7.54,2.88,14.03,19.14,30.96,1,0.000,0.00,6.176,16.015,16.015,-13.749,0.000,0.000,0.000,0.000,0.000,0.000,34.66,20.08,61.53,75.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,33.19,34.42,1.23,3.19,1.106,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_035",True,30,24.00,18.00,0.706,25.49,4.44,4.68,8.39,11.88,52.57,1,0.000,0.00,13.903,23.771,23.771,-9.629,0.000,0.000,0.000,0.000,0.000,0.000,12.56,6.54,53.59,24.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,34.34,31.82,-2.52,4.34,1.145,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_036",True,30,85.00,15.00,0.448,33.45,2.81,2.10,11.59,25.85,44.84,1,0.000,0.00,28.473,52.180,52.180,-12.509,0.000,0.000,0.000,0.000,0.000,0.000,50.86,11.12,191.23,85.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,104.47,93.58,-10.90,74.47,3.482,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_037",True,30,19.00,6.00,0.706,8.50,3.51,1.95,7.64,10.81,9.65,1,0.000,0.00,2.759,1.698,1.698,-9.812,0.000,0.000,0.000,0.000,0.000,0.000,7.30,7.30,12.00,19.00,1.000,0.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,5.68,6.78,1.10,-24.32,0.189,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_038",True,30,32.00,8.00,0.464,17.25,5.39,4.39,17.91,38.63,17.41,1,0.000,0.00,9.619,26.244,26.244,-10.338,0.000,0.000,0.000,0.000,0.000,0.000,20.87,12.40,51.03,32.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,34.70,39.40,4.71,4.70,1.157,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_039",True,30,79.00,23.00,0.445,51.74,2.76,3.41,15.60,35.10,13.40,1,0.000,0.00,45.815,87.909,87.909,-9.805,0.000,0.000,0.000,0.000,0.000,0.000,50.77,7.63,264.42,79.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,153.18,151.85,-1.33,123.18,5.106,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_040",True,30,24.00,12.00,0.464,25.86,5.64,1.69,7.93,17.09,28.79,1,0.000,0.00,7.060,15.263,15.263,-15.541,0.000,0.000,0.000,0.000,0.000,0.000,19.91,9.31,57.03,24.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,30.99,32.07,1.08,0.99,1.033,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_041",True,30,64.00,8.00,0.550,14.55,7.45,4.99,3.14,5.71,12.64,1,0.000,0.00,7.306,19.215,19.215,-12.948,0.000,0.000,0.000,0.000,0.000,0.000,25.30,14.06,59.03,64.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,33.97,37.08,3.11,3.97,1.132,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_042",True,30,48.00,10.00,0.408,24.54,7.71,5.50,8.20,20.13,37.35,1,0.000,0.00,25.913,48.572,48.572,-7.672,0.000,0.000,0.000,0.000,0.000,0.000,28.59,9.34,107.84,48.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,69.51,68.47,-1.04,39.51,2.317,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_043",True,30,47.00,26.00,0.466,55.83,2.31,2.31,0.00,0.00,43.19,1,0.000,0.00,17.752,34.085,34.085,-7.003,0.000,0.000,0.000,0.000,0.000,0.000,23.94,8.63,120.84,47.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,66.63,55.26,-11.37,36.63,2.221,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_044",True,30,89.00,17.00,0.555,30.62,4.11,4.75,0.00,0.00,12.55,1,0.000,0.00,34.413,68.323,68.323,-9.253,0.000,0.000,0.000,0.000,0.000,0.000,40.84,9.42,173.73,89.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,106.49,64.40,-42.09,76.49,3.550,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_045",True,30,76.00,13.00,0.596,21.80,2.13,2.57,13.76,23.07,20.66,1,0.000,0.00,12.363,23.159,23.159,-12.586,0.000,0.000,0.000,0.000,0.000,0.000,25.52,11.93,63.28,76.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,37.83,51.04,13.21,7.83,1.261,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_046",True,30,20.00,9.00,0.392,22.94,7.50,2.59,3.34,8.52,18.92,1,0.000,0.00,3.049,3.299,3.299,-8.234,0.000,0.000,0.000,0.000,0.000,0.000,7.06,7.06,27.00,20.00,1.000,0.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,12.50,23.93,11.43,-17.50,0.417,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_047",True,30,22.00,13.00,0.429,30.31,3.09,2.04,22.93,53.47,56.32,1,0.000,0.00,18.343,31.736,31.736,-4.190,0.000,0.000,0.000,0.000,0.000,0.000,29.82,12.48,106.28,22.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,59.58,46.30,-13.28,29.58,1.986,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_048",True,30,23.00,10.00,0.472,21.19,2.58,1.64,24.68,52.31,19.13,1,0.000,0.00,17.125,30.428,30.428,-4.413,0.000,0.000,0.000,0.000,0.000,0.000,34.57,14.97,94.03,23.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,54.01,29.63,-24.38,24.01,1.800,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_049",True,30,26.00,9.00,0.555,16.22,2.65,3.82,5.21,9.40,9.09,1,0.000,0.00,4.350,2.848,2.848,-8.755,0.000,0.000,0.000,0.000,0.000,0.000,8.32,8.32,18.00,26.00,1.000,0.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,8.69,14.03,5.33,-21.31,0.290,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_050",True,30,97.00,7.00,0.412,16.97,3.00,4.05,15.45,37.46,23.59,1,0.000,0.00,31.256,56.346,56.346,-4.231,0.000,0.000,0.000,0.000,0.000,0.000,45.71,15.47,114.59,97.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,76.48,65.40,-11.08,46.48,2.549,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_051",True,30,93.00,11.00,0.537,20.49,5.54,1.87,4.53,8.45,15.76,1,0.000,0.00,8.111,9.958,9.958,-12.909,0.000,0.000,0.000,0.000,0.000,0.000,40.42,13.52,114.34,93.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,50.71,58.60,7.88,20.71,1.690,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_052",True,30,19.00,18.00,0.632,28.48,4.43,4.47,0.00,0.00,24.70,1,0.000,0.00,12.391,23.175,23.175,-9.923,0.000,0.000,0.000,0.000,0.000,0.000,10.68,5.53,44.59,19.00,1.000,0.500,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,30.45,20.21,-10.25,0.45,1.015,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_053",True,30,67.00,19.00,0.739,25.70,5.94,2.99,5.39,7.29,34.41,1,0.000,0.00,24.169,45.309,45.309,-13.743,0.000,0.000,0.000,0.000,0.000,0.000,37.22,9.38,150.68,67.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,84.64,65.35,-19.29,54.64,2.821,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_054",True,30,64.00,21.00,0.681,30.85,6.83,2.87,11.73,17.23,19.67,1,0.000,0.00,23.609,44.094,44.094,-13.524,0.000,0.000,0.000,0.000,0.000,0.000,40.78,7.83,172.48,64.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,92.59,97.76,5.17,62.59,3.086,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_055",True,30,45.00,21.00,0.609,34.50,5.18,3.67,7.31,12.01,43.93,1,0.000,0.00,22.609,41.122,41.122,-7.042,0.000,0.000,0.000,0.000,0.000,0.000,24.26,7.30,116.34,45.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,68.75,68.64,-0.11,38.75,2.292,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_056",True,30,46.00,7.00,0.382,18.33,4.83,1.87,27.04,70.80,10.40,1,0.000,0.00,20.944,32.323,32.323,-9.335,0.000,0.000,0.000,0.000,0.000,0.000,57.61,16.36,141.48,23.00,0.500,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,87.80,61.98,-25.81,57.80,2.927,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_057",True,30,67.00,15.00,0.471,31.82,8.78,1.84,8.77,18.59,31.23,1,0.000,0.00,18.959,34.059,34.059,-16.696,0.000,0.000,0.000,0.000,0.000,0.000,51.37,9.72,219.32,67.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,105.55,106.81,1.27,75.55,3.518,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_058",True,30,30.00,21.00,0.466,45.04,3.13,2.26,5.54,11.88,13.68,1,0.000,0.00,9.343,18.292,18.292,-14.108,0.000,0.000,0.000,0.000,0.000,0.000,17.65,6.88,78.78,30.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,41.27,45.12,3.85,11.27,1.376,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_059",True,30,71.00,27.00,0.454,59.50,2.51,1.70,4.48,9.88,10.03,1,0.000,0.00,22.421,39.496,39.496,-17.496,0.000,0.000,0.000,0.000,0.000,0.000,51.07,9.82,238.09,71.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,115.98,93.43,-22.54,85.98,3.866,0.000,0.000,0.000,False,False,False,0.000,False,False
+"SyntheticTraining","Synthetic_060",True,30,61.00,22.00,0.484,45.49,3.72,3.74,3.47,7.17,9.23,1,0.000,0.00,22.064,35.111,35.111,-8.707,0.000,0.000,0.000,0.000,0.000,0.000,27.43,7.49,141.84,61.00,1.000,1.000,0.0000,0.0000,0.0000,0.0000,False,0.000,False,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,75.50,78.20,2.70,45.50,2.517,0.000,0.000,0.000,False,False,False,0.000,False,False

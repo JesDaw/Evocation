@@ -4,6 +4,8 @@ using UnityEngine;
 public static class CombatLogic
 {
     public const int UnlimitedTargetsThreshold = 100;
+    public static event System.Action<Stats, CombatAction, Stats> ProjectileLaunched;
+    public static event System.Action<Stats, CombatAction, Stats> ProjectileImpacted;
 
     public static void ExecuteActionOnSelf(Stats self, CombatAction action)
     {
@@ -211,9 +213,11 @@ public static class CombatLogic
                 hitStats =>
                 {
                     if (hitStats == null) return;
+                    ProjectileImpacted?.Invoke(attacker, action, hitStats);
                     ApplyCombatActionEffects(attacker, action, hitStats, healthChange, knockbackChange);
                 }
             );
+            ProjectileLaunched?.Invoke(attacker, action, target);
         }
         else if(projGO.TryGetComponent(out SpecialProjectile sp))
         {

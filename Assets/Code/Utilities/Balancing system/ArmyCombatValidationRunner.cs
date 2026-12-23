@@ -20,7 +20,8 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     public enum TrialOutcome { TeamA, TeamB, Draw, Timeout, Invalid }
     public enum SuiteMode { Manual, Generated }
     public enum ExperimentObjective { Combat, ClaimGround, Stall }
-    public enum GeneratedCategory { EqualCost, UnequalCost, NumericalAdvantage, MixedArmies, Mirror }
+    public enum GeneratedCategory { EqualCost, UnequalCost, NumericalAdvantage, MixedArmies }
+    public enum ValidationSplit { Development, Holdout }
 
 
     [Serializable]
@@ -37,9 +38,11 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     {
         [Tooltip("Unique label saved in every CSV row. Generated scenarios use stable IDs derived from seed and generation order.")]
         public string scenarioId = "matchup_01";
-        [Tooltip("Team A composition. Normally starts on the allied/left side; reverse orientation swaps its side. Assign the same single unit to Team A and Team B, then enable reverse orientation, to check mirror ties and physical side bias.")]
+        [Tooltip("Whether this matchup is used for development or kept as an untouched holdout. All repeats of a matchup stay in this split.")]
+        public ValidationSplit validationSplit = ValidationSplit.Development;
+        [Tooltip("Team A composition. Starts on the allied/left side for every trial.")]
         public List<ArmyEntry> teamA = new List<ArmyEntry>();
-        [Tooltip("Team B composition. Normally starts on the enemy/right side; reverse orientation swaps its side. Matching Team A creates a mirror-match validation case.")]
+        [Tooltip("Team B composition. Starts on the enemy/right side for every trial.")]
         public List<ArmyEntry> teamB = new List<ArmyEntry>();
         [Tooltip("How Team A's units are placed: Grouped = compact cluster; Spread = distribute along Y; Staggered = offset rows.")]
         public Formation formationA = Formation.Grouped;
@@ -53,10 +56,8 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         [Min(0f)] public float rowSpacing = 0.65f;
         [Tooltip("Maximum units per staggered row before starting another. 0 = all units in one row. Only used by Staggered formation.")]
         [Min(0)] public int maxPerRow = 5;
-        [Tooltip("Number of battles to repeat for EACH orientation. Example: 3 repetitions with Reverse Orientation enabled runs 6 battles.")]
+        [Tooltip("Number of repeated battles for this matchup, all in the same orientation.")]
         [Min(1)] public int repetitions = 10;
-        [Tooltip("Run each matchup in both orientations by swapping which spawner/faction and physical side each team uses. Helps identify consistent side/order advantages.")]
-        public bool reverseOrientation = true;
         [Tooltip("Maximum simulated combat seconds per trial, not wall-clock seconds. Unresolved fights are recorded as Timeout rather than a win.")]
         [Min(1f)] public float durationSeconds = 60f;
         [HideInInspector] public string generatedCategory = "Manual";
@@ -87,10 +88,10 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     [Min(1)] public int maxTypesPerTeam = 3;
     [Tooltip("For EqualCost matchups, maximum acceptable relative difference in the two armies' total spawn costs. 0.15 allows a 15% cost mismatch relative to the higher cost.")]
     [Range(0f, 1f)] public float equalCostTolerance = 0.15f;
-    [Tooltip("Repeats per orientation for generated matchups only. Low repeats are useful for a first large survey.")]
+    [Tooltip("Repeated trials per generated matchup, all in the same orientation.")]
     [Min(1)] public int generatedRepetitions = 3;
-    [Tooltip("When true, generated matchups are fought in both orientations, doubling the number of trials.")]
-    public bool generatedReverseOrientation = true;
+    [Tooltip("Percent of generated matchup definitions reserved for held-out validation. Repeats of each matchup stay in its split.")]
+    [Range(10, 50)] public int generatedHoldoutPercent = 20;
     [Tooltip("Maximum simulated seconds per generated battle.")]
     [Min(1f)] public float generatedDurationSeconds = 40f;
     [Tooltip("Initial X distance between the centers of generated opposing armies; NOT the spacing of units within each army.")]
@@ -157,6 +158,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     {
         public string scenarioId;
         public string category;
+        public ValidationSplit validationSplit;
         public int scenarioIndex, repeat, orientation;
         public string teamADefinition, teamBDefinition;
         public string formationA, formationB;
@@ -231,6 +233,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
     {
         public string scenarioId;
         public string category;
+        public ValidationSplit validationSplit;
         public int scenarioIndex, completed, invalid, aWins, bWins, draws, timeouts;
         public float prediction, averageDuration, averageAHealthFraction, averageBHealthFraction;
         public int predictedSideCorrect, decisiveTrials;
@@ -322,7 +325,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             scenarioId = s.scenarioId, formationA = s.formationA, formationB = s.formationB,
             separation = s.separation, unitSpacing = s.unitSpacing, rowSpacing = s.rowSpacing,
             maxPerRow = s.maxPerRow, repetitions = s.repetitions,
-            reverseOrientation = s.reverseOrientation, durationSeconds = s.durationSeconds,
+            validationSplit = s.validationSplit, durationSeconds = s.durationSeconds,
             generatedCategory = s.generatedCategory
         };
         foreach (ArmyEntry e in s.teamA) copy.teamA.Add(new ArmyEntry { unit = e.unit, count = e.count });
@@ -341,7 +344,8 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             return "Invalid generated army size or matchup count.";
         if (generatedDurationSeconds <= 0f || generatedSeparation <= 0f || generatedUnitSpacing <= 0f || generatedRepetitions <= 0)
             return "Invalid generated duration, spacing, separation or repetitions.";
-        if (valid == 1) Debug.LogWarning("[ArmyValidation] Only one unit in pool: many matchups will be mirrors.", this);
+        if (generatedMatchupCount < 2) return "Generated validation needs at least two matchups to reserve development and holdout sets.";
+        if (valid == 1) Debug.LogWarning("[ArmyValidation] Only one unit type is available; generated matchup variety will be limited.", this);
         return null;
     }
 
@@ -387,7 +391,24 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             candidate.generatedCategory = category.ToString();
             generated.Add(candidate);
         }
+        AssignGeneratedSplits(generated);
         return generated;
+    }
+
+    void AssignGeneratedSplits(List<Scenario> generated)
+    {
+        var indices = new List<int>(generated.Count);
+        for (int i = 0; i < generated.Count; i++) indices.Add(i);
+        var splitRandom = new System.Random(randomSeed ^ unchecked((int)0x5EED71));
+        for (int i = indices.Count - 1; i > 0; i--)
+        {
+            int j = splitRandom.Next(i + 1);
+            int temp = indices[i]; indices[i] = indices[j]; indices[j] = temp;
+        }
+
+        int holdoutCount = Mathf.Clamp(Mathf.RoundToInt(generated.Count * generatedHoldoutPercent / 100f), 1, generated.Count - 1);
+        for (int i = 0; i < generated.Count; i++) generated[i].validationSplit = ValidationSplit.Development;
+        for (int i = 0; i < holdoutCount; i++) generated[indices[i]].validationSplit = ValidationSplit.Holdout;
     }
 
     Scenario BuildGeneratedCandidate(List<ScriptableStats> pool, System.Random random, GeneratedCategory category)
@@ -397,12 +418,11 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             formationA = generatedFormationA, formationB = generatedFormationB,
             separation = generatedSeparation, unitSpacing = generatedUnitSpacing,
             rowSpacing = generatedRowSpacing, maxPerRow = generatedMaxPerRow,
-            repetitions = generatedRepetitions, reverseOrientation = generatedReverseOrientation,
+            repetitions = generatedRepetitions,
             durationSeconds = generatedDurationSeconds
         };
         int aCount = random.Next(minUnitsPerTeam, maxUnitsPerTeam + 1);
         int bCount = random.Next(minUnitsPerTeam, maxUnitsPerTeam + 1);
-        if (category == GeneratedCategory.Mirror) bCount = aCount;
         if (category == GeneratedCategory.NumericalAdvantage)
         {
             if (maxUnitsPerTeam <= minUnitsPerTeam) return s;
@@ -415,7 +435,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         int maxTypes = category == GeneratedCategory.MixedArmies ? Mathf.Min(maxTypesPerTeam, pool.Count) :
             category == GeneratedCategory.NumericalAdvantage ? 1 : Mathf.Min(maxTypesPerTeam, pool.Count);
         s.teamA = RandomArmy(pool, random, aCount, maxTypes, category == GeneratedCategory.MixedArmies);
-        s.teamB = category == GeneratedCategory.Mirror ? CloneEntries(s.teamA) : RandomArmy(pool, random, bCount, maxTypes, category == GeneratedCategory.MixedArmies);
+        s.teamB = RandomArmy(pool, random, bCount, maxTypes, category == GeneratedCategory.MixedArmies);
         return s;
     }
 
@@ -452,7 +472,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         if (category == GeneratedCategory.UnequalCost) return gap >= Mathf.Max(0.3f, equalCostTolerance + 0.05f);
         if (category == GeneratedCategory.NumericalAdvantage) return Count(s.teamA) != Count(s.teamB);
         if (category == GeneratedCategory.MixedArmies) return s.teamA.Count >= 2 && s.teamB.Count >= 2;
-        return Definition(s.teamA) == Definition(s.teamB);
+        return true;
     }
 
     static int ArmyCost(List<ArmyEntry> entries)
@@ -513,6 +533,11 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         {
             // Always regenerate at run time from the seed: a stale preview cannot silently alter the experiment.
             generatedPreview = GenerateMatchups();
+            if (generatedPreview.Count < 2)
+            {
+                FinishSuite("Generated fewer than two unique matchups; cannot reserve a separate holdout set. Add roster variety or adjust the generation limits.", false);
+                yield break;
+            }
             foreach (Scenario s in generatedPreview) _suiteScenarios.Add(CloneScenario(s));
         }
         else foreach (Scenario s in scenarios) _suiteScenarios.Add(CloneScenario(s));
@@ -522,7 +547,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             yield break;
         }
         foreach (Scenario s in _suiteScenarios)
-            totalTrials += Mathf.Max(1, s.repetitions) * (experimentObjective == ExperimentObjective.Stall ? 1 : (s.reverseOrientation ? 2 : 1));
+            totalTrials += Mathf.Max(1, s.repetitions);
 
         _previousTimeScale = Time.timeScale;
         _suiteTimeScale = simulationTimeScale;
@@ -539,19 +564,16 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             float prediction = experimentObjective == ExperimentObjective.Stall ? 0f : Predict(s);
             for (int rep = 0; rep < Mathf.Max(1, s.repetitions); rep++)
             {
-                int orientations = experimentObjective == ExperimentObjective.Stall ? 1 : (s.reverseOrientation ? 2 : 1);
-                for (int orientation = 0; orientation < orientations; orientation++)
-                {
-                    status = s.scenarioId + " repeat " + (rep + 1) + "/" + s.repetitions + " orientation " + orientation;
-                    TrialResult result = null;
-                    yield return StartCoroutine(RunTrial(s, si, rep, orientation, prediction, r => result = r));
-                    if (result != null) trialResults.Add(result);
-                    completedTrials++;
-                    if (verboseLogs && result != null)
-                        Debug.Log("[ArmyValidation] " + s.scenarioId + " #" + (rep + 1) + " orientation " + orientation + ": predicted " + result.predictedOutcome.ToString("F3") + ", actual " + result.actualSide + ", " + result.duration.ToString("F2") + "s", this);
-                    // Unity Destroy is deferred; do not overlap consecutive battles.
-                    yield return new WaitForFixedUpdate();
-                }
+                const int orientation = 0;
+                status = s.scenarioId + " [" + s.validationSplit + "] repeat " + (rep + 1) + "/" + s.repetitions;
+                TrialResult result = null;
+                yield return StartCoroutine(RunTrial(s, si, rep, orientation, prediction, r => result = r));
+                if (result != null) trialResults.Add(result);
+                completedTrials++;
+                if (verboseLogs && result != null)
+                    Debug.Log("[ArmyValidation] " + s.scenarioId + " [" + s.validationSplit + "] #" + (rep + 1) + ": predicted " + result.predictedOutcome.ToString("F3") + ", actual " + result.actualSide + ", " + result.duration.ToString("F2") + "s", this);
+                // Unity Destroy is deferred; do not overlap consecutive battles.
+                yield return new WaitForFixedUpdate();
             }
             summaries.Add(Summarize(s, si));
         }
@@ -638,7 +660,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
 
         TrialResult r = new TrialResult
         {
-            scenarioId = s.scenarioId, category = s.generatedCategory, scenarioIndex = scenarioIndex, repeat = rep + 1, orientation = orientation,
+            scenarioId = s.scenarioId, category = s.generatedCategory, validationSplit = s.validationSplit, scenarioIndex = scenarioIndex, repeat = rep + 1, orientation = orientation,
             teamADefinition = Definition(s.teamA), teamBDefinition = Definition(s.teamB),
             formationA = s.formationA.ToString(), formationB = s.formationB.ToString(),
             separation = s.separation, spacing = s.unitSpacing, durationLimit = s.durationSeconds,
@@ -653,13 +675,11 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             aTimeToGoalSeconds = -1f
         };
 
-        // Reverse the physical teams, not just their coordinates: actual Enemy/Allies tag,
-        // facing, and attack targets must continue to match the assigned spawners.
-        bool aOnLeft = orientation == 0;
-        SpawnObjects aSpawner = aOnLeft ? alliedSpawner : enemySpawner;
-        SpawnObjects bSpawner = aOnLeft ? enemySpawner : alliedSpawner;
-        float aCenter = centerX + (aOnLeft ? -0.5f : 0.5f) * s.separation;
-        float bCenter = centerX + (aOnLeft ? 0.5f : -0.5f) * s.separation;
+        const bool aOnLeft = true;
+        SpawnObjects aSpawner = alliedSpawner;
+        SpawnObjects bSpawner = enemySpawner;
+        float aCenter = centerX - 0.5f * s.separation;
+        float bCenter = centerX + 0.5f * s.separation;
         r.aGoalX = bCenter;
         r.bGoalX = aCenter;
         bool aSuccess = SpawnArmy(s.teamA, aSpawner, true, aCenter, aOnLeft ? 1 : -1, aCenter, s.formationA, s);
@@ -673,7 +693,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         r.aInitial = CountObserved(true); r.bInitial = CountObserved(false);
         r.aInitialHp = InitialHp(true); r.bInitialHp = InitialHp(false);
         if (verboseLogs && rep == 0 && orientation == 0)
-            Debug.Log("[ArmyValidation] " + s.scenarioId + ": unweighted prediction " + predicted.ToString("F3") + " (positive=Team A); starting " + r.aInitial + " vs " + r.bInitial, this);
+            Debug.Log("[ArmyValidation] " + s.scenarioId + " [" + s.validationSplit + "]: unweighted prediction " + predicted.ToString("F3") + " (positive=Team B); starting " + r.aInitial + " vs " + r.bInitial, this);
 
         // Startup() waits 0.1 game seconds. Do not count startup time as combat time.
         yield return new WaitForSeconds(Mathf.Max(0.11f, startupGraceSeconds));
@@ -742,7 +762,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
 
         TrialResult r = new TrialResult
         {
-            scenarioId = s.scenarioId, category = "Stall", scenarioIndex = scenarioIndex,
+            scenarioId = s.scenarioId, category = "Stall", validationSplit = s.validationSplit, scenarioIndex = scenarioIndex,
             repeat = rep + 1, orientation = 0,
             teamADefinition = Definition(s.teamA), teamBDefinition = Definition(s.teamB),
             formationA = s.formationA.ToString(), formationB = s.formationB.ToString(),
@@ -941,9 +961,9 @@ public class ArmyCombatValidationRunner : MonoBehaviour
             if (go == null) return false;
             _spawned.Add(go);
             go.transform.position = pos;
-            // CpuMoveState follows transform.right. Reverse the root facing if the
-            // scene spawner rotation differs from this trial's actual opponent side.
-            if (go.transform.right.x * forwardSign < 0f)
+            // CpuStateManager defines movement as -transform.right. Align that
+            // direction with the opponent side even when the spawner rotation differs.
+            if (CpuStateManager.GetHorizontalMovementDirection(go.transform) * forwardSign < 0f)
                 go.transform.rotation = Quaternion.Euler(0f, 180f, 0f) * go.transform.rotation;
             Stats stats = go.GetComponent<Stats>();
             if (stats == null) return false;
@@ -1040,7 +1060,7 @@ public class ArmyCombatValidationRunner : MonoBehaviour
 
     ScenarioSummary Summarize(Scenario s, int index)
     {
-        var summary = new ScenarioSummary { scenarioId = s.scenarioId, category = s.generatedCategory, scenarioIndex = index, prediction = experimentObjective == ExperimentObjective.Stall ? 0f : Predict(s) };
+        var summary = new ScenarioSummary { scenarioId = s.scenarioId, category = s.generatedCategory, validationSplit = s.validationSplit, scenarioIndex = index, prediction = experimentObjective == ExperimentObjective.Stall ? 0f : Predict(s) };
         foreach (TrialResult r in trialResults)
         {
             if (r.scenarioIndex != index) continue;
@@ -1141,22 +1161,22 @@ public class ArmyCombatValidationRunner : MonoBehaviour
         string path = Application.persistentDataPath;
         try
         {
-            var scenariosCsv = new StringBuilder("suite_id,experiment_objective,simulation_time_scale,fixed_delta_time,center_x,override_y,center_y,startup_grace_seconds,frontline_sample_interval,stall_goal_tolerance,stall_income_per_second,scenario_index,scenario_id,team_a,team_b,formation_a,formation_b,separation,spacing,row_spacing,max_per_row,repetitions,reverse_orientation,duration_limit,predicted_unweighted_outcome,predicted_side,source_mode,category,generation_seed,team_a_cost,team_b_cost\n");
+            var scenariosCsv = new StringBuilder("suite_id,experiment_objective,simulation_time_scale,fixed_delta_time,center_x,override_y,center_y,startup_grace_seconds,frontline_sample_interval,stall_goal_tolerance,stall_income_per_second,scenario_index,scenario_id,validation_split,team_a,team_b,formation_a,formation_b,separation,spacing,row_spacing,max_per_row,repetitions,orientation,duration_limit,predicted_unweighted_outcome,predicted_side,source_mode,category,generation_seed,team_a_cost,team_b_cost\n");
             for (int i = 0; i < _suiteScenarios.Count; i++)
             {
                 Scenario s = _suiteScenarios[i]; float prediction = experimentObjective == ExperimentObjective.Stall ? 0f : Predict(s);
                 scenariosCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(F(_suiteTimeScale)).Append(',').Append(F(_suiteFixedDeltaTime)).Append(',').Append(F(centerX)).Append(',').Append(overrideY).Append(',').Append(F(centerY)).Append(',').Append(F(startupGraceSeconds)).Append(',').Append(F(frontlineSampleInterval)).Append(',').Append(F(stallGoalTolerance)).Append(',').Append(F(stallIncomePerSecond)).Append(',').Append(i).Append(',').Append(Csv(s.scenarioId)).Append(',')
-                    .Append(Csv(Definition(s.teamA))).Append(',').Append(Csv(Definition(s.teamB))).Append(',')
+                    .Append(s.validationSplit).Append(',').Append(Csv(Definition(s.teamA))).Append(',').Append(Csv(Definition(s.teamB))).Append(',')
                     .Append(s.formationA).Append(',').Append(s.formationB).Append(',').Append(F(s.separation)).Append(',')
                     .Append(F(s.unitSpacing)).Append(',').Append(F(s.rowSpacing)).Append(',').Append(s.maxPerRow).Append(',')
-                    .Append(s.repetitions).Append(',').Append(experimentObjective == ExperimentObjective.Stall ? false : s.reverseOrientation).Append(',').Append(F(s.durationSeconds)).Append(',')
-                    .Append(F(prediction)).Append(',').Append(experimentObjective == ExperimentObjective.Stall ? "NotApplicable" : prediction > 0.0001f ? "TeamA" : prediction < -0.0001f ? "TeamB" : "Draw")
+                    .Append(s.repetitions).Append(",0,").Append(F(s.durationSeconds)).Append(',')
+                    .Append(F(prediction)).Append(',').Append(experimentObjective == ExperimentObjective.Stall ? "NotApplicable" : prediction > 0.0001f ? "TeamB" : prediction < -0.0001f ? "TeamA" : "Draw")
                     .Append(',').Append(_activeMode).Append(',').Append(Csv(s.generatedCategory)).Append(',').Append(_activeSeed)
                     .Append(',').Append(ArmyCost(s.teamA)).Append(',').Append(ArmyCost(s.teamB)).AppendLine();
             }
-            var trialsCsv = new StringBuilder("suite_id,experiment_objective,simulation_time_scale,fixed_delta_time,scenario_index,scenario_id,repeat,orientation,team_a,team_b,formation_a,formation_b,separation,spacing,duration_limit,predicted_health_margin,predicted_side,actual_side,valid_for_accuracy,actual_health_margin,absolute_prediction_error,accuracy_rank,flagged_for_inspection,duration,a_initial,b_initial,a_survivors,b_survivors,a_initial_hp,b_initial_hp,a_remaining_hp,b_remaining_hp,a_damage_received,b_damage_received,a_mean_advance,b_mean_advance,first_hit_seconds,goal_distance,a_goal_x,b_goal_x,a_max_frontline,b_max_frontline,a_avg_living_advance,b_avg_living_advance,a_frontline_integral,b_frontline_integral,a_time_25,a_time_50,a_time_75,a_time_goal,stall_goal_reached,stall_baseline_goal_reached,stall_attackers_eliminated,stall_time_to_goal,stall_time_equivalent,stall_baseline_time_equivalent,stall_income_generated,stall_defender_cost,stall_net_value,stall_incremental_net_value,stall_outcome,note,category\n");
+            var trialsCsv = new StringBuilder("suite_id,experiment_objective,simulation_time_scale,fixed_delta_time,scenario_index,scenario_id,validation_split,repeat,orientation,team_a,team_b,formation_a,formation_b,separation,spacing,duration_limit,predicted_health_margin,predicted_side,actual_side,valid_for_accuracy,actual_health_margin,absolute_prediction_error,accuracy_rank,flagged_for_inspection,duration,a_initial,b_initial,a_survivors,b_survivors,a_initial_hp,b_initial_hp,a_remaining_hp,b_remaining_hp,a_damage_received,b_damage_received,a_mean_advance,b_mean_advance,first_hit_seconds,goal_distance,a_goal_x,b_goal_x,a_max_frontline,b_max_frontline,a_avg_living_advance,b_avg_living_advance,a_frontline_integral,b_frontline_integral,a_time_25,a_time_50,a_time_75,a_time_goal,stall_goal_reached,stall_baseline_goal_reached,stall_attackers_eliminated,stall_time_to_goal,stall_time_equivalent,stall_baseline_time_equivalent,stall_income_generated,stall_defender_cost,stall_net_value,stall_incremental_net_value,stall_outcome,note,category\n");
             foreach (TrialResult r in trialResults)
-                trialsCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(F(r.simulationTimeScale)).Append(',').Append(F(r.fixedDeltaTime)).Append(',').Append(r.scenarioIndex).Append(',').Append(Csv(r.scenarioId)).Append(',').Append(r.repeat).Append(',').Append(r.orientation).Append(',')
+                trialsCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(F(r.simulationTimeScale)).Append(',').Append(F(r.fixedDeltaTime)).Append(',').Append(r.scenarioIndex).Append(',').Append(Csv(r.scenarioId)).Append(',').Append(r.validationSplit).Append(',').Append(r.repeat).Append(',').Append(r.orientation).Append(',')
                     .Append(Csv(r.teamADefinition)).Append(',').Append(Csv(r.teamBDefinition)).Append(',').Append(r.formationA).Append(',').Append(r.formationB).Append(',')
                     .Append(F(r.separation)).Append(',').Append(F(r.spacing)).Append(',').Append(F(r.durationLimit)).Append(',').Append(F(r.predictedOutcome)).Append(',')
                     .Append(r.predictedSide).Append(',').Append(r.actualSide).Append(',').Append(r.validForAccuracy).Append(',').Append(F(r.actualRemainingHealthMargin)).Append(',')
@@ -1172,9 +1192,9 @@ public class ArmyCombatValidationRunner : MonoBehaviour
                     .Append(F(r.stallTimeToGoalSeconds)).Append(',').Append(F(r.stallTimeEquivalentSeconds)).Append(',').Append(F(r.stallBaselineTimeEquivalentSeconds)).Append(',')
                     .Append(F(r.stallIncomeGenerated)).Append(',').Append(F(r.stallDefenderCost)).Append(',').Append(F(r.stallNetValue)).Append(',').Append(F(r.stallIncrementalNetValue)).Append(',')
                     .Append(Csv(r.stallOutcome)).Append(',').Append(Csv(r.note)).Append(',').Append(Csv(r.category)).AppendLine();
-            var summaryCsv = new StringBuilder("suite_id,experiment_objective,scenario_index,scenario_id,predicted_health_margin,completed,invalid,a_wins,b_wins,draws,timeouts,decisive_trials,predicted_correct,accuracy_decisive,valid_accuracy_trials,average_actual_health_margin,health_margin_mae,health_margin_r_squared,average_duration,average_a_hp_fraction,average_b_hp_fraction,average_stall_net_value,average_stall_incremental_net_value,average_stall_time_equivalent,stall_goal_reached_count,stall_attackers_eliminated_count,category\n");
+            var summaryCsv = new StringBuilder("suite_id,experiment_objective,scenario_index,scenario_id,validation_split,predicted_health_margin,completed,invalid,a_wins,b_wins,draws,timeouts,decisive_trials,predicted_correct,accuracy_decisive,valid_accuracy_trials,average_actual_health_margin,health_margin_mae,health_margin_r_squared,average_duration,average_a_hp_fraction,average_b_hp_fraction,average_stall_net_value,average_stall_incremental_net_value,average_stall_time_equivalent,stall_goal_reached_count,stall_attackers_eliminated_count,category\n");
             foreach (ScenarioSummary s in summaries)
-                summaryCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(s.scenarioIndex).Append(',').Append(Csv(s.scenarioId)).Append(',')
+                summaryCsv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(s.scenarioIndex).Append(',').Append(Csv(s.scenarioId)).Append(',').Append(s.validationSplit).Append(',')
                     .Append(F(s.prediction)).Append(',').Append(s.completed).Append(',').Append(s.invalid).Append(',')
                     .Append(s.aWins).Append(',').Append(s.bWins).Append(',').Append(s.draws).Append(',').Append(s.timeouts).Append(',')
                     .Append(s.decisiveTrials).Append(',').Append(s.predictedSideCorrect).Append(',')
@@ -1183,9 +1203,13 @@ public class ArmyCombatValidationRunner : MonoBehaviour
                     .Append(F(s.averageDuration)).Append(',').Append(F(s.averageAHealthFraction)).Append(',').Append(F(s.averageBHealthFraction)).Append(',')
                     .Append(F(s.averageStallNetValue)).Append(',').Append(F(s.averageStallIncrementalNetValue)).Append(',').Append(F(s.averageStallTimeEquivalentSeconds)).Append(',')
                     .Append(s.stallGoalReachedCount).Append(',').Append(s.stallAttackersEliminatedCount).Append(',').Append(Csv(s.category)).AppendLine();
+            var splitSummaryCsv = new StringBuilder("suite_id,experiment_objective,validation_split,matchups,completed_trials,invalid_trials,timeouts,decisive_trials,predicted_correct,winner_accuracy,valid_margin_trials,average_actual_health_margin,health_margin_mae,health_margin_r_squared,flagged_trials\n");
+            AppendSplitSummary(splitSummaryCsv, ValidationSplit.Development);
+            AppendSplitSummary(splitSummaryCsv, ValidationSplit.Holdout);
             File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_scenarios.csv"), scenariosCsv.ToString(), Encoding.UTF8);
             File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_trials.csv"), trialsCsv.ToString(), Encoding.UTF8);
             File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_summary.csv"), summaryCsv.ToString(), Encoding.UTF8);
+            File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_split_summary.csv"), splitSummaryCsv.ToString(), Encoding.UTF8);
             var frontlineCsv = new StringBuilder("suite_id,scenario_id,scenario_index,repeat,orientation,elapsed_seconds,time_scale,fixed_delta_time,a_frontline_progress_m,b_frontline_progress_m,a_alive,b_alive,a_remaining_hp,b_remaining_hp\n");
             foreach (FrontlineSample f in frontlineSamples)
                 frontlineCsv.Append(Csv(f.suiteId)).Append(',').Append(Csv(f.scenarioId)).Append(',').Append(f.scenarioIndex).Append(',').Append(f.repeat).Append(',').Append(f.orientation).Append(',')
@@ -1193,12 +1217,54 @@ public class ArmyCombatValidationRunner : MonoBehaviour
                     .Append(F(f.aFrontlineProgressMeters)).Append(',').Append(F(f.bFrontlineProgressMeters)).Append(',').Append(f.aAlive).Append(',').Append(f.bAlive).Append(',')
                     .Append(F(f.aRemainingHp)).Append(',').Append(F(f.bRemainingHp)).AppendLine();
             File.WriteAllText(Path.Combine(path, prefix + "_" + _suiteId + "_frontline.csv"), frontlineCsv.ToString(), Encoding.UTF8);
-            Debug.Log("[ArmyValidation] Exported 4 CSVs to " + path, this);
+            Debug.Log("[ArmyValidation] Exported 5 CSVs to " + path, this);
 #if UNITY_EDITOR
             EditorUtility.RevealInFinder(path);
 #endif
         }
         catch (Exception ex) { Debug.LogError("[ArmyValidation] CSV export failed: " + ex, this); }
+    }
+
+    void AppendSplitSummary(StringBuilder csv, ValidationSplit split)
+    {
+        var matchupIds = new HashSet<string>();
+        int completed = 0, invalid = 0, timeouts = 0, decisive = 0, correct = 0, valid = 0, flagged = 0;
+        double actualSum = 0d, absoluteErrorSum = 0d, actualSquaredError = 0d, residualSquaredError = 0d;
+        foreach (TrialResult r in trialResults)
+        {
+            if (r.validationSplit != split) continue;
+            matchupIds.Add(r.scenarioId);
+            if (r.actualSide == "Invalid") { invalid++; continue; }
+            completed++;
+            if (r.actualSide == "Timeout") timeouts++;
+            if (r.actualSide == "TeamA" || r.actualSide == "TeamB")
+            {
+                decisive++;
+                if (r.actualSide == r.predictedSide) correct++;
+            }
+            if (r.flaggedForInspection) flagged++;
+            if (!r.validForAccuracy) continue;
+            valid++;
+            actualSum += r.actualRemainingHealthMargin;
+            absoluteErrorSum += r.absolutePredictionError;
+        }
+        double mean = valid > 0 ? actualSum / valid : 0d;
+        foreach (TrialResult r in trialResults)
+        {
+            if (r.validationSplit != split || !r.validForAccuracy) continue;
+            double deviation = r.actualRemainingHealthMargin - mean;
+            double residual = r.actualRemainingHealthMargin - r.predictedOutcome;
+            actualSquaredError += deviation * deviation;
+            residualSquaredError += residual * residual;
+        }
+        string rSquared = valid == 0 ? "" : actualSquaredError > 1e-8d
+            ? F((float)(1d - residualSquaredError / actualSquaredError))
+            : F(absoluteErrorSum <= 0.0001d ? 1f : 0f);
+        csv.Append(Csv(_suiteId)).Append(',').Append(experimentObjective).Append(',').Append(split).Append(',').Append(matchupIds.Count).Append(',')
+            .Append(completed).Append(',').Append(invalid).Append(',').Append(timeouts).Append(',').Append(decisive).Append(',').Append(correct).Append(',')
+            .Append(decisive > 0 ? F((float)correct / decisive) : "").Append(',').Append(valid).Append(',')
+            .Append(valid > 0 ? F((float)mean) : "").Append(',').Append(valid > 0 ? F((float)(absoluteErrorSum / valid)) : "").Append(',')
+            .Append(rSquared).Append(',').Append(flagged).AppendLine();
     }
 }
 
